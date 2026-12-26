@@ -2835,7 +2835,8 @@ html.dark .footer-bottom {
 
 /* Very narrow phones: tighten both header pills so the more button stays inside the left one */
 @media (max-width: 360px) {
-  .site-header {
+  .site-header,
+  .site-header.site-header--page {
     padding-inline: 10px;
     column-gap: 6px;
   }
