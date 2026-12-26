@@ -86,6 +86,19 @@
         <style>{!! str_ireplace('</style', '<\/style', \Illuminate\Support\Facades\Vite::content('resources/css/app.css') . "\n" . \Illuminate\Support\Facades\Vite::content('resources/css/landing.css')) !!}</style>
         @vite(['resources/js/app.js'])
     @else
+        @unless ($landing)
+            {{-- Above-the-fold fonts of the subpages: logo and body text, plus the bold heading face only where a page uses it. --}}
+            @php
+                $preloadFonts = ['inter/files/inter-latin-400-normal', 'kaushan-script/files/kaushan-script-latin-400-normal'];
+
+                if (request()->routeIs('public.pricing', 'public.about', 'public.features')) {
+                    $preloadFonts[] = 'inter-tight/files/inter-tight-latin-700-normal';
+                }
+            @endphp
+            @foreach ($preloadFonts as $font)
+                <link rel="preload" as="font" type="font/woff2" crossorigin href="{{ \Illuminate\Support\Facades\Vite::asset('node_modules/@fontsource/'.$font.'.woff2') }}">
+            @endforeach
+        @endunless
         @vite(['resources/css/app.css', 'resources/css/landing.css', 'resources/js/app.js'])
     @endif
 </head>

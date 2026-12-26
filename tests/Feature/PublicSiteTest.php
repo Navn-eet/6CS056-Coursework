@@ -360,6 +360,22 @@ test('the other public pages link their built stylesheets in the head instead of
     }
 });
 
+test('the other public pages preload their above-the-fold fonts and the home page preloads none', function () {
+    $preload = fn (string $font) => '<link rel="preload" as="font" type="font/woff2" crossorigin href="'.Vite::asset('node_modules/@fontsource/'.$font.'.woff2').'">';
+    $boldHeadingPages = array_map(fn (string $route) => parse_url(route($route), PHP_URL_PATH), ['public.pricing', 'public.about', 'public.features']);
+
+    foreach (array_diff(publicSiteUrls(), ['/']) as $url) {
+        $html = $this->get($url)->assertOk()->getContent();
+
+        expect($html)->toContain($preload('inter/files/inter-latin-400-normal'))
+            ->and($html)->toContain($preload('kaushan-script/files/kaushan-script-latin-400-normal'))
+            ->and(str_contains($html, $preload('inter-tight/files/inter-tight-latin-700-normal')))
+            ->toBe(in_array(parse_url($url, PHP_URL_PATH), $boldHeadingPages, true), $url);
+    }
+
+    expect($this->get('/')->assertOk()->getContent())->not->toContain('as="font"');
+});
+
 test('the home hero subtitle has no entrance animation while the headline and button keep theirs', function () {
     $css = file_get_contents(resource_path('css/landing.css'));
 
