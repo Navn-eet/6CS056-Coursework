@@ -505,7 +505,7 @@ test('the per-unit migration re-run leaves an edited support phone unchanged', f
     'edited number is kept' => ['+977-01-4000000', '+977-01-4000000'],
 ]);
 
-test('a malformed JSON body returns 422 even when the query fields are valid', function () {
+test('an undecodable JSON body returns 422 even when the query fields are valid', function (string $body) {
     $query = http_build_query([
         'name' => 'Test Owner',
         'email' => 'owner@example.test',
@@ -513,8 +513,6 @@ test('a malformed JSON body returns 422 even when the query fields are valid', f
         'subject' => 'Question about plans',
         'message' => 'Which plan fits a single flat?',
     ]);
-
-    $body = "{\"name\": \"\xB1\x31\"";
 
     $this->call('POST', route('public.contact.store').'?'.$query, [], [], [], [
         'CONTENT_TYPE' => 'application/json',
@@ -531,4 +529,7 @@ test('a malformed JSON body returns 422 even when the query fields are valid', f
         ->assertStatus(422);
 
     expect(SupportTicket::count())->toBe(0);
-});
+})->with([
+    'invalid UTF-8 in well-formed JSON' => ["{\"name\": \"\xB1\x31\"}"],
+    'broken syntax with valid UTF-8' => ['{"name": "Test Owner"'],
+]);
