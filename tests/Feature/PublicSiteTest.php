@@ -1002,15 +1002,25 @@ test('the preview search box and new property button are decoration and not cont
         ->and(preg_match('/<(input|button|label|a|select|textarea)\b|tabindex|aria-label/', $greeting))->toBe(0);
 });
 
-test('the hero text shares the header side edges', function () {
+test('the hero text sits at the design side offsets', function () {
     $css = file_get_contents(resource_path('css/landing.css'));
-    $inset = 'max(var(--g), calc((100% - 1280px) / 2))';
 
-    preg_match('/^\.site-header\s*\{[^}]*\}/m', $css, $header);
     preg_match('/^\.hero-content\s*\{[^}]*\}/m', $css, $hero);
 
-    expect($header[0] ?? '')->toContain("padding-inline: {$inset};")
-        ->and($hero[0] ?? '')->toContain("padding-inline: {$inset};");
+    expect($hero[0] ?? '')->toContain('padding: calc(var(--hero-canvas-top) + var(--hero-canvas-h) + var(--hero-gap)) calc(90 * var(--u)) clamp(40px, 6vh, 64px);')
+        ->and($hero[0] ?? '')->not->toContain('1280px');
+});
+
+test('the header uses the design side offsets without a width cap and keeps the gutter on small screens', function () {
+    $css = file_get_contents(resource_path('css/landing.css'));
+
+    preg_match('/^\.site-header\s*\{[^}]*\}/m', $css, $header);
+    preg_match('/^@media \(max-width: 820px\) \{.*?\.site-header\s*(\{[^}]*\})/ms', $css, $small);
+
+    expect($header[0] ?? '')->toContain('padding-inline: calc(90 * var(--u));')
+        ->and($header[0] ?? '')->not->toContain('1280px')
+        ->and($small[1] ?? '')->toContain('padding-inline: var(--g);')
+        ->and($css)->toContain('@media (min-width: 821px) and (max-width: 899px)');
 });
 
 test('no view or stylesheet removes the focus outline', function () {

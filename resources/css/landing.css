@@ -91,7 +91,7 @@ html.dark {
       top: calc(24 * var(--u));
       left: 0;
       right: 0;
-      padding-inline: max(var(--g), calc((100% - 1280px) / 2));
+      padding-inline: calc(90 * var(--u));
       z-index: 20;
       display: flex;
       align-items: flex-start;
@@ -332,9 +332,7 @@ html.dark .hero {
       align-items: flex-end;
       justify-content: space-between;
       gap: clamp(24px, 3.5vh, 48px);
-      padding-block: calc(var(--hero-canvas-top) + var(--hero-canvas-h) + var(--hero-gap)) clamp(40px, 6vh, 64px);
-      /* Same side edges as the header pills */
-      padding-inline: max(var(--g), calc((100% - 1280px) / 2));
+      padding: calc(var(--hero-canvas-top) + var(--hero-canvas-h) + var(--hero-gap)) calc(90 * var(--u)) clamp(40px, 6vh, 64px);
       pointer-events: none;
 }
 .hero-headline {
@@ -2459,6 +2457,7 @@ html.dark .footer-bottom {
         left: 0;
         right: 0;
         padding-block: 0.75rem;
+        padding-inline: var(--g);
   }
   .header-pill {
         height: 46px;
@@ -2807,6 +2806,19 @@ html.dark .footer-bottom {
   .site-header:not(.compact) .nav-menu {
     left: auto;
     right: 0;
+  }
+}
+
+/* Just above the phone layout the 90u side offsets leave less room: tighten the nav so the more button stays inside the pill */
+@media (min-width: 821px) and (max-width: 899px) {
+  .header-pill--left {
+    min-width: 0;
+  }
+  .header-nav {
+    gap: 8px;
+    margin-left: 10px;
+    margin-right: 6px;
+    font-size: 12px;
   }
 }
 
