@@ -29,7 +29,7 @@ use Illuminate\Support\Str;
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
  */
-#[Fillable(['reference_code', 'user_id', 'assigned_to', 'name', 'email', 'category', 'subject', 'message', 'status', 'internal_notes', 'resolved_at'])]
+#[Fillable(['reference_code', 'name', 'email', 'category', 'subject', 'message'])]
 class SupportTicket extends Model
 {
     /** @use HasFactory<SupportTicketFactory> */

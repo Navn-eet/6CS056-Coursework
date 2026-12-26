@@ -1,0 +1,299 @@
+<?php
+
+use App\Models\Announcement;
+use App\Models\Faq;
+use App\Models\SubscriptionPlan;
+use App\Models\SupportTicket;
+use App\Models\User;
+use Database\Seeders\PublicSiteSeeder;
+use Illuminate\Foundation\Testing\DatabaseMigrations;
+use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Route;
+use Illuminate\Support\Facades\Schema;
+
+uses(DatabaseMigrations::class);
+
+const HARDENING_PER_UNIT_MIGRATION = 'database/migrations/2026_12_26_000006_add_per_unit_pricing_to_subscription_plans.php';
+
+const HARDENING_PER_UNIT_COLUMNS = [
+    'included_units',
+    'extra_unit_monthly_price_npr',
+    'extra_unit_yearly_price_npr',
+    'stripe_extra_unit_monthly_price_id',
+    'stripe_extra_unit_yearly_price_id',
+];
+
+test('subscription plans carry per-unit pricing after seeding', function () {
+    $this->seed(PublicSiteSeeder::class);
+
+    $portfolio = SubscriptionPlan::where('slug', 'portfolio')->firstOrFail();
+
+    expect($portfolio->included_units)->toBe(25)
+        ->and($portfolio->extra_unit_monthly_price_npr)->toBe(75)
+        ->and($portfolio->extra_unit_yearly_price_npr)->toBe(750)
+        ->and($portfolio->features)->toContain('No unit limit, 25 included')
+        ->and($portfolio->features)->not->toContain('Unlimited units');
+
+    $others = SubscriptionPlan::where('slug', '!=', 'portfolio')->get();
+
+    expect($others->count())->toBeGreaterThan(0);
+
+    $others->each(function (SubscriptionPlan $plan) {
+        expect($plan->included_units)->toBeNull()
+            ->and($plan->extra_unit_monthly_price_npr)->toBeNull()
+            ->and($plan->extra_unit_yearly_price_npr)->toBeNull();
+    });
+});
+
+test('the per-unit pricing migration backfills portfolio and rolls back its columns', function () {
+    expect(Artisan::call('migrate:rollback', ['--path' => [HARDENING_PER_UNIT_MIGRATION]]))->toBe(0);
+
+    foreach (HARDENING_PER_UNIT_COLUMNS as $column) {
+        expect(Schema::hasColumn('subscription_plans', $column))->toBeFalse();
+    }
+
+    DB::table('subscription_plans')->insert([
+        'name' => 'Portfolio',
+        'slug' => 'portfolio',
+        'description' => 'Existing portfolio row',
+        'monthly_price_npr' => 1500,
+        'yearly_price_npr' => 15000,
+        'max_storage_mb' => 500,
+        'features' => json_encode(['Existing feature']),
+        'is_featured' => false,
+        'is_active' => true,
+        'sort_order' => 3,
+        'created_at' => now(),
+        'updated_at' => now(),
+    ]);
+
+    expect(Artisan::call('migrate', ['--path' => [HARDENING_PER_UNIT_MIGRATION]]))->toBe(0);
+
+    $portfolio = DB::table('subscription_plans')->where('slug', 'portfolio')->first();
+
+    expect($portfolio->included_units)->toBe(25)
+        ->and($portfolio->extra_unit_monthly_price_npr)->toBe(75)
+        ->and($portfolio->extra_unit_yearly_price_npr)->toBe(750);
+
+    expect(Artisan::call('migrate:rollback', ['--path' => [HARDENING_PER_UNIT_MIGRATION]]))->toBe(0);
+
+    foreach (HARDENING_PER_UNIT_COLUMNS as $column) {
+        expect(Schema::hasColumn('subscription_plans', $column))->toBeFalse();
+    }
+});
+
+test('SupportTicket create ignores user, assignment, status, notes and resolution attributes', function () {
+    $user = User::factory()->create();
+
+    $ticket = SupportTicket::create([
+        'reference_code' => SupportTicket::generateReferenceCode(),
+        'name' => 'Test Owner',
+        'email' => 'owner@example.test',
+        'category' => 'general',
+        'subject' => 'Question about plans',
+        'message' => 'Which plan fits a single flat?',
+        'user_id' => $user->id,
+        'assigned_to' => $user->id,
+        'status' => 'closed',
+        'internal_notes' => 'Staff only note',
+        'resolved_at' => now(),
+    ]);
+
+    $ticket->refresh();
+
+    expect($ticket->status)->toBe('open')
+        ->and($ticket->user_id)->toBeNull()
+        ->and($ticket->assigned_to)->toBeNull()
+        ->and($ticket->internal_notes)->toBeNull()
+        ->and($ticket->resolved_at)->toBeNull();
+});
+
+test('contact fields reject invalid UTF-8 as JSON and create no ticket', function () {
+    $invalid = "abc\xB1\x31 long enough text";
+    $valid = [
+        'name' => 'Test Owner',
+        'email' => 'owner@example.test',
+        'category' => 'general',
+        'subject' => 'Question about plans',
+        'message' => 'Which plan fits a single flat?',
+    ];
+
+    foreach (['name', 'email', 'category', 'subject', 'message'] as $field) {
+        $this->withHeaders(['Accept' => 'application/json'])
+            ->post(route('public.contact.store'), [...$valid, $field => $invalid])
+            ->assertStatus(422);
+    }
+
+    expect(SupportTicket::count())->toBe(0);
+});
+
+test('an unknown contact field with invalid UTF-8 returns 422 and creates no ticket', function () {
+    $invalid = "abc\xB1\x31 long enough text";
+    $valid = [
+        'name' => 'Test Owner',
+        'email' => 'owner@example.test',
+        'category' => 'general',
+        'subject' => 'Question about plans',
+        'message' => 'Which plan fits a single flat?',
+    ];
+
+    $this->withHeaders(['Accept' => 'application/json'])
+        ->post(route('public.contact.store'), [...$valid, 'unexpected_field' => $invalid])
+        ->assertStatus(422);
+
+    expect(SupportTicket::count())->toBe(0);
+});
+
+test('a plain HTML contact post with invalid UTF-8 redirects with errors and encodable old input', function () {
+    $invalid = "abc\xB1\x31 long enough text";
+
+    $response = $this->post(route('public.contact.store'), [
+        'name' => $invalid,
+        'email' => 'owner@example.test',
+        'category' => 'general',
+        'subject' => 'Question about plans',
+        'message' => 'Which plan fits a single flat?',
+    ]);
+
+    $response->assertRedirect();
+    $response->assertSessionHasErrors('name');
+
+    expect(json_encode(session()->getOldInput()))->not->toBeFalse()
+        ->and(SupportTicket::count())->toBe(0);
+});
+
+test('array contact values containing invalid UTF-8 return 422 and create no ticket', function () {
+    $invalid = "abc\xB1\x31 long enough text";
+    $valid = [
+        'name' => 'Test Owner',
+        'email' => 'owner@example.test',
+        'category' => 'general',
+        'subject' => 'Question about plans',
+        'message' => 'Which plan fits a single flat?',
+    ];
+
+    foreach (['name', 'email', 'category', 'subject', 'message'] as $field) {
+        $this->withHeaders(['Accept' => 'application/json'])
+            ->post(route('public.contact.store'), [...$valid, $field => [$invalid]])
+            ->assertStatus(422);
+    }
+
+    expect(SupportTicket::count())->toBe(0);
+});
+
+test('reseeding after deleting rows recreates nothing and keeps counts', function () {
+    $counts = fn () => [
+        'subscription_plans' => DB::table('subscription_plans')->count(),
+        'faqs' => DB::table('faqs')->count(),
+        'announcements' => DB::table('announcements')->count(),
+        'system_settings' => DB::table('system_settings')->count(),
+    ];
+
+    $this->seed(PublicSiteSeeder::class);
+
+    $deletedFaqId = Faq::query()->orderBy('id')->value('id');
+    $renamedFaqId = Faq::query()->orderBy('id')->skip(1)->value('id');
+    $deletedAnnouncementId = Announcement::query()->orderBy('id')->value('id');
+    $deletedPlanId = SubscriptionPlan::query()->orderBy('id')->value('id');
+
+    DB::table('faqs')->where('id', $deletedFaqId)->delete();
+    DB::table('faqs')->where('id', $renamedFaqId)->update(['question' => 'Edited question']);
+    DB::table('announcements')->where('id', $deletedAnnouncementId)->delete();
+    DB::table('system_settings')->where('key', 'platform_name')->delete();
+    DB::table('subscription_plans')->where('id', $deletedPlanId)->delete();
+
+    $afterDeletes = $counts();
+
+    $this->seed(PublicSiteSeeder::class);
+
+    expect($counts())->toBe($afterDeletes)
+        ->and(DB::table('faqs')->where('id', $deletedFaqId)->exists())->toBeFalse()
+        ->and(DB::table('announcements')->where('id', $deletedAnnouncementId)->exists())->toBeFalse()
+        ->and(DB::table('system_settings')->where('key', 'platform_name')->exists())->toBeFalse()
+        ->and(DB::table('subscription_plans')->where('id', $deletedPlanId)->exists())->toBeFalse()
+        ->and(DB::table('faqs')->where('question', 'Edited question')->exists())->toBeTrue();
+});
+
+test('seeding into an emptied FAQ table restores the FAQs and leaves other tables unchanged', function () {
+    $otherCounts = fn () => [
+        'subscription_plans' => DB::table('subscription_plans')->count(),
+        'announcements' => DB::table('announcements')->count(),
+        'system_settings' => DB::table('system_settings')->count(),
+    ];
+
+    $this->seed(PublicSiteSeeder::class);
+
+    $faqCount = DB::table('faqs')->count();
+    $before = $otherCounts();
+
+    DB::table('faqs')->delete();
+
+    expect(DB::table('faqs')->count())->toBe(0);
+
+    $this->seed(PublicSiteSeeder::class);
+
+    expect(DB::table('faqs')->count())->toBe($faqCount)
+        ->and($otherCounts())->toBe($before);
+});
+
+test('the seeded support_phone setting is an empty string', function () {
+    $this->seed(PublicSiteSeeder::class);
+
+    expect(DB::table('system_settings')->where('key', 'support_phone')->value('value'))->toBe('');
+});
+
+test('robots.txt is served as plain text and no static robots file exists', function () {
+    $response = $this->get('/robots.txt');
+
+    $response->assertOk();
+
+    expect($response->headers->get('Content-Type'))->toStartWith('text/plain')
+        ->and($response->getContent())->toContain('User-agent: *')
+        ->and($response->getContent())->toContain('Disallow:')
+        ->and($response->getContent())->toContain('Sitemap: '.url('/sitemap.xml'))
+        ->and(file_exists(public_path('robots.txt')))->toBeFalse();
+});
+
+test('an unknown page renders the themed 404 page', function () {
+    $response = $this->get('/no-such-page');
+
+    $response->assertNotFound();
+
+    expect($response->getContent())->toContain('nrn.theme')
+        ->and($response->getContent())->toContain('id="site-header"');
+});
+
+test('forwarded client IPs are trusted only from proxies listed in TRUSTED_PROXIES', function () {
+    $registerIpRoute = fn () => Route::get('/hardening-client-ip', fn () => request()->ip());
+
+    $requestFromProxy = fn () => $this
+        ->withServerVariables(['REMOTE_ADDR' => '10.0.0.1'])
+        ->withHeader('X-Forwarded-For', '203.0.113.9')
+        ->get('/hardening-client-ip');
+
+    try {
+        unset($_ENV['TRUSTED_PROXIES'], $_SERVER['TRUSTED_PROXIES']);
+        putenv('TRUSTED_PROXIES');
+
+        $registerIpRoute();
+
+        $withoutEnv = $requestFromProxy();
+        $withoutEnv->assertOk();
+        expect($withoutEnv->getContent())->toBe('10.0.0.1');
+
+        $_ENV['TRUSTED_PROXIES'] = '10.0.0.1';
+        $_SERVER['TRUSTED_PROXIES'] = '10.0.0.1';
+        putenv('TRUSTED_PROXIES=10.0.0.1');
+
+        $this->refreshApplication();
+        $registerIpRoute();
+
+        $withEnv = $requestFromProxy();
+        $withEnv->assertOk();
+        expect($withEnv->getContent())->toBe('203.0.113.9');
+    } finally {
+        unset($_ENV['TRUSTED_PROXIES'], $_SERVER['TRUSTED_PROXIES']);
+        putenv('TRUSTED_PROXIES');
+    }
+});

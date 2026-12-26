@@ -4,6 +4,7 @@ namespace App\Http\Requests;
 
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\Validator;
 
 class ContactEnquiryRequest extends FormRequest
 {
@@ -17,9 +18,37 @@ class ContactEnquiryRequest extends FormRequest
         'other' => 'Other',
     ];
 
+    /** Top-level input fields that held invalid UTF-8, keyed by their scrubbed name. */
+    private array $invalidUtf8Fields = [];
+
     public function authorize(): bool
     {
         return true;
+    }
+
+    /**
+     * Scrub invalid UTF-8 from every input bag before validation. Laravel flashes old input
+     * into a JSON-serialised session, so the invalid bytes must not survive in the input.
+     */
+    protected function prepareForValidation(): void
+    {
+        $this->invalidUtf8Fields = [];
+
+        $this->query->replace($this->scrubBag($this->query->all()));
+        $this->request->replace($this->scrubBag($this->request->all()));
+
+        if ($this->isJson()) {
+            $this->json()->replace($this->scrubBag($this->json()->all()));
+        }
+    }
+
+    public function withValidator(Validator $validator): void
+    {
+        $validator->after(function (Validator $checked): void {
+            foreach (array_keys($this->invalidUtf8Fields) as $field) {
+                $checked->errors()->add((string) $field, 'The '.$field.' field must contain valid UTF-8 text.');
+            }
+        });
     }
 
     /**
@@ -34,5 +63,63 @@ class ContactEnquiryRequest extends FormRequest
             'subject' => ['required', 'string', 'max:180'],
             'message' => ['required', 'string', 'min:10', 'max:3000'],
         ];
+    }
+
+    /**
+     * Scrub every key and value of a top-level input bag, recording each top-level field
+     * that contained invalid UTF-8 under its scrubbed name.
+     *
+     * @param  array<array-key, mixed>  $bag
+     * @return array<array-key, mixed>
+     */
+    private function scrubBag(array $bag): array
+    {
+        $clean = [];
+
+        foreach ($bag as $key => $value) {
+            $invalid = false;
+            $cleanKey = is_string($key) ? $this->scrubString($key, $invalid) : $key;
+            $clean[$cleanKey] = $this->scrubValue($value, $invalid);
+
+            if ($invalid) {
+                $this->invalidUtf8Fields[(string) $cleanKey] = true;
+            }
+        }
+
+        return $clean;
+    }
+
+    /**
+     * Scrub a nested value, its strings and its array keys, setting $invalid when any part failed.
+     */
+    private function scrubValue(mixed $value, bool &$invalid): mixed
+    {
+        if (is_string($value)) {
+            return $this->scrubString($value, $invalid);
+        }
+
+        if (! is_array($value)) {
+            return $value;
+        }
+
+        $clean = [];
+
+        foreach ($value as $key => $item) {
+            $cleanKey = is_string($key) ? $this->scrubString($key, $invalid) : $key;
+            $clean[$cleanKey] = $this->scrubValue($item, $invalid);
+        }
+
+        return $clean;
+    }
+
+    private function scrubString(string $text, bool &$invalid): string
+    {
+        if (mb_check_encoding($text, 'UTF-8')) {
+            return $text;
+        }
+
+        $invalid = true;
+
+        return mb_scrub($text, 'UTF-8');
     }
 }

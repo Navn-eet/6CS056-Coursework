@@ -189,6 +189,15 @@ class PublicSiteController extends Controller
             ->header('Content-Type', 'application/xml');
     }
 
+    public function robots(): Response
+    {
+        return response(
+            "User-agent: *\nDisallow:\n\nSitemap: ".url('/sitemap.xml')."\n",
+            200,
+            ['Content-Type' => 'text/plain; charset=UTF-8'],
+        );
+    }
+
     public function contact(Request $request): View
     {
         $category = $request->query('category');
