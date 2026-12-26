@@ -58,7 +58,7 @@ class PublicSiteController extends Controller
         'privacy' => [
             'summary' => 'What we collect when you send an enquiry, and how we use it.',
             'sections' => [
-                ['heading' => 'What we collect', 'body' => 'When you send an enquiry we collect your name, email address, category, subject and message. The website also uses the cookies and browser storage described in the Cookies Policy.'],
+                ['heading' => 'What we collect', 'body' => 'When you send an enquiry we collect your name, email address, category, subject and message. The website also uses the cookies and browser storage described in the Cookies Policy. We also keep a session record on our server, which stores your IP address and browser user agent.'],
                 ['heading' => 'How we use it', 'body' => 'We use your enquiry details to respond to you. Each enquiry is stored as a support ticket with a reference code, so the same request can be followed up under that code.'],
                 ['heading' => 'Who handles it', 'body' => 'Enquiries are stored in our support system and are handled by the NRN Connect support team.'],
                 ['heading' => 'Your choices', 'body' => 'You choose what to include in an enquiry. You can contact us with your reference code to ask about an enquiry you have sent.'],
@@ -94,7 +94,7 @@ class PublicSiteController extends Controller
         ],
     ];
 
-    /** Lifetime in seconds of the cached public plan, FAQ and announcement lists. */
+    /** Lifetime in seconds of the cached public plan and FAQ lists. */
     public const PUBLIC_CACHE_TTL = 600;
 
     public function home(): View
@@ -102,7 +102,7 @@ class PublicSiteController extends Controller
         return view('public.home', [
             'plans' => $this->activePlans(),
             'faqs' => $this->activeFaqs()->take(5)->values(),
-            'announcements' => $this->liveAnnouncements()->take(3)->values(),
+            'announcements' => Announcement::visiblePublic()->latest('published_at')->limit(3)->get(),
             'categories' => ContactEnquiryRequest::CATEGORIES,
         ]);
     }
@@ -155,13 +155,14 @@ class PublicSiteController extends Controller
 
     public function announcements(): View
     {
-        $live = $this->liveAnnouncements();
-        $page = LengthAwarePaginator::resolveCurrentPage();
+        $total = Announcement::visiblePublic()->count();
+        $page = min(LengthAwarePaginator::resolveCurrentPage(), max(1, (int) ceil($total / 10)));
+        $items = Announcement::visiblePublic()->latest('published_at')->forPage($page, 10)->get();
 
         return view('public.announcements', [
             'announcements' => (new LengthAwarePaginator(
-                $live->forPage($page, 10)->values(),
-                $live->count(),
+                $items,
+                $total,
                 10,
                 $page,
             ))->withPath(Paginator::resolveCurrentPath()),
@@ -224,7 +225,7 @@ class PublicSiteController extends Controller
         return back()->with('success', $message);
     }
 
-    public function legal(Request $request, string $page): View|JsonResponse
+    public function legal(Request $request, string $page): Response|JsonResponse
     {
         abort_unless(isset(self::LEGAL_PAGES[$page], self::LEGAL_CONTENT[$page]), 404);
 
@@ -237,16 +238,16 @@ class PublicSiteController extends Controller
                 'title' => $title,
                 'summary' => $content['summary'],
                 'sections' => $content['sections'],
-            ]);
+            ])->header('Vary', 'Accept');
         }
 
-        return view('public.legal', [
+        return response()->view('public.legal', [
             'page' => $page,
             'title' => $title,
             'pages' => self::LEGAL_PAGES,
             'summary' => $content['summary'],
             'sections' => $content['sections'],
-        ]);
+        ])->header('Vary', 'Accept');
     }
 
     /**
@@ -271,22 +272,5 @@ class PublicSiteController extends Controller
             ->all());
 
         return Faq::hydrate($rows);
-    }
-
-    /**
-     * Cached rows are filtered by publish and expiry time after the cache read, so scheduled
-     * and expired notices stay correct without waiting for the cache to expire.
-     *
-     * @return Collection<int, Announcement>
-     */
-    private function liveAnnouncements(): Collection
-    {
-        $rows = SafeCache::remember(Announcement::PUBLIC_CACHE_KEY, self::PUBLIC_CACHE_TTL, fn (): array => Announcement::activePublic()->latest('published_at')->get()
-            ->map(fn (Announcement $announcement): array => $announcement->getAttributes())
-            ->all());
-
-        return Announcement::hydrate($rows)
-            ->filter(fn (Announcement $announcement): bool => $announcement->isLive())
-            ->values();
     }
 }

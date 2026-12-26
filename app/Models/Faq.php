@@ -9,6 +9,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
 
 /**
  * A frequently asked question shown on the public site, grouped by category.
@@ -33,7 +34,7 @@ class Faq extends Model
 
     protected static function booted(): void
     {
-        $forgetPublicCache = static fn () => SafeCache::forget(self::PUBLIC_CACHE_KEY);
+        $forgetPublicCache = static fn () => DB::afterCommit(static fn () => SafeCache::forget(self::PUBLIC_CACHE_KEY));
 
         static::saved($forgetPublicCache);
         static::deleted($forgetPublicCache);

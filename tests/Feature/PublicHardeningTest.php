@@ -4,10 +4,15 @@ use App\Models\Announcement;
 use App\Models\Faq;
 use App\Models\SubscriptionPlan;
 use App\Models\SupportTicket;
+use App\Models\SystemSetting;
 use App\Models\User;
 use Database\Seeders\PublicSiteSeeder;
+use Illuminate\Contracts\Http\Kernel;
+use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Testing\DatabaseMigrations;
+use Illuminate\Http\Middleware\TrustHosts;
 use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Schema;
@@ -159,7 +164,8 @@ test('a plain HTML contact post with invalid UTF-8 redirects with errors and enc
     $response->assertRedirect();
     $response->assertSessionHasErrors('name');
 
-    expect(json_encode(session()->getOldInput()))->not->toBeFalse()
+    expect(session()->getOldInput('name'))->toBe(mb_scrub($invalid, 'UTF-8'))
+        ->and(request()->input('name'))->toBe(mb_scrub($invalid, 'UTF-8'))
         ->and(SupportTicket::count())->toBe(0);
 });
 
@@ -297,3 +303,233 @@ test('forwarded client IPs are trusted only from proxies listed in TRUSTED_PROXI
         putenv('TRUSTED_PROXIES');
     }
 });
+
+test('a huge announcements page number shows the last page', function () {
+    for ($i = 1; $i <= 11; $i++) {
+        Announcement::create([
+            'title' => "Paged notice {$i}",
+            'body' => "Body for paged notice {$i}",
+            'type' => 'general',
+            'audience' => 'public',
+            'is_active' => true,
+            'published_at' => now()->subHours($i),
+            'expires_at' => null,
+        ]);
+    }
+
+    $this->get('/announcements?page=9223372036854775807')
+        ->assertOk()
+        ->assertSee('Paged notice 11')
+        ->assertDontSee('Paged notice 10');
+});
+
+test('an empty announcements list still returns 200 for a huge page number', function () {
+    $this->get('/announcements?page=9223372036854775807')->assertOk();
+});
+
+test('a withdrawn notice is gone from the home and announcements pages despite a stale cache entry', function () {
+    $announcement = Announcement::create([
+        'title' => 'Withdrawn notice',
+        'body' => 'Body for withdrawn notice',
+        'type' => 'general',
+        'audience' => 'public',
+        'is_active' => true,
+        'published_at' => now()->subHour(),
+        'expires_at' => null,
+    ]);
+
+    $stale = [$announcement->fresh()->getAttributes()];
+
+    DB::table('announcements')->where('id', $announcement->id)->update(['audience' => 'owners']);
+
+    Cache::put('public.announcements.active', $stale, 600);
+
+    $this->get('/')->assertOk()->assertDontSee('Withdrawn notice');
+    $this->get('/announcements')->assertOk()->assertDontSee('Withdrawn notice');
+});
+
+test('legal pages send Vary Accept on HTML and JSON responses', function () {
+    $this->get('/legal/privacy')
+        ->assertOk()
+        ->assertHeader('Vary', 'Accept');
+
+    $this->getJson('/legal/privacy')
+        ->assertOk()
+        ->assertHeader('Vary', 'Accept');
+});
+
+test('trusted hosts are limited to the APP_URL host and its subdomains', function () {
+    config(['app.url' => 'https://nrn.example.test']);
+
+    expect(app(Kernel::class)->hasMiddleware(TrustHosts::class))->toBeTrue();
+
+    $patterns = array_filter((new TrustHosts(app()))->hosts());
+
+    expect($patterns)->toHaveCount(1);
+
+    $matches = fn (string $host) => preg_match('{'.array_values($patterns)[0].'}i', $host) === 1;
+
+    expect($matches('nrn.example.test'))->toBeTrue()
+        ->and($matches('www.nrn.example.test'))->toBeTrue()
+        ->and($matches('evil.test'))->toBeFalse()
+        ->and($matches('nrn.example.test.evil.test'))->toBeFalse();
+});
+
+test('the privacy policy discloses the IP address and user agent kept by sessions', function () {
+    $this->get('/legal/privacy')
+        ->assertOk()
+        ->assertSee('IP address and browser user agent');
+});
+
+test('the plan model rejects partial or conflicting per-unit pricing', function (array $overrides) {
+    expect(fn () => SubscriptionPlan::factory()->create(['max_units' => null, ...$overrides]))
+        ->toThrow(InvalidArgumentException::class);
+
+    expect(SubscriptionPlan::count())->toBe(0);
+})->with([
+    'included units only' => [['included_units' => 25]],
+    'extra unit prices without included units' => [['extra_unit_monthly_price_npr' => 75, 'extra_unit_yearly_price_npr' => 750]],
+    'all three per-unit fields with max_units' => [['max_units' => 30, 'included_units' => 25, 'extra_unit_monthly_price_npr' => 75, 'extra_unit_yearly_price_npr' => 750]],
+]);
+
+test('the plan model saves the full per-unit pricing set when max_units is null', function () {
+    SubscriptionPlan::factory()->create([
+        'max_units' => null,
+        'included_units' => 25,
+        'extra_unit_monthly_price_npr' => 75,
+        'extra_unit_yearly_price_npr' => 750,
+    ]);
+
+    expect(SubscriptionPlan::count())->toBe(1);
+});
+
+test('the database CHECK rejects partial or conflicting per-unit pricing', function (array $overrides) {
+    $id = SubscriptionPlan::factory()->create([
+        'max_units' => null,
+        'included_units' => null,
+        'extra_unit_monthly_price_npr' => null,
+        'extra_unit_yearly_price_npr' => null,
+    ])->id;
+
+    expect(fn () => DB::table('subscription_plans')->where('id', $id)->update($overrides))
+        ->toThrow(QueryException::class);
+})->with([
+    'included units only' => [['included_units' => 25]],
+    'extra unit prices without included units' => [['extra_unit_monthly_price_npr' => 75, 'extra_unit_yearly_price_npr' => 750]],
+    'all three per-unit fields with max_units' => [['max_units' => 30, 'included_units' => 25, 'extra_unit_monthly_price_npr' => 75, 'extra_unit_yearly_price_npr' => 750]],
+]);
+
+test('seeding restores a row that another writer inserted after the existence check', function (string $table, string $column, string $value) {
+    $this->seed(PublicSiteSeeder::class);
+
+    $row = (array) DB::table($table)->where($column, $value)->first();
+    unset($row['id']);
+
+    $count = DB::table($table)->count();
+
+    DB::table($table)->delete();
+
+    $done = false;
+
+    DB::listen(function ($query) use (&$done, $table, $row) {
+        if (! $done && str_contains($query->sql, 'exists') && str_contains($query->sql, $table)) {
+            $done = true;
+            DB::table($table)->insert($row);
+        }
+    });
+
+    $this->seed(PublicSiteSeeder::class);
+
+    expect($done)->toBeTrue()
+        ->and(DB::table($table)->count())->toBe($count)
+        ->and(DB::table($table)->where($column, $value)->count())->toBe(1);
+})->with([
+    'subscription plan' => ['subscription_plans', 'slug', 'starter'],
+    'faq' => ['faqs', 'question', 'What is NRN Connect?'],
+    'announcement' => ['announcements', 'title', 'Welcome to NRN Connect'],
+    'system setting' => ['system_settings', 'key', 'platform_name'],
+]);
+
+test('creating a plan inside a transaction clears the public plans cache after commit', function () {
+    DB::transaction(function () {
+        SubscriptionPlan::factory()->create();
+        Cache::put(SubscriptionPlan::PUBLIC_CACHE_KEY, ['stale'], 600);
+    });
+
+    expect(Cache::has(SubscriptionPlan::PUBLIC_CACHE_KEY))->toBeFalse();
+});
+
+test('creating an FAQ inside a transaction clears the public FAQ cache after commit', function () {
+    DB::transaction(function () {
+        Faq::factory()->create();
+        Cache::put(Faq::PUBLIC_CACHE_KEY, ['stale'], 600);
+    });
+
+    expect(Cache::has(Faq::PUBLIC_CACHE_KEY))->toBeFalse();
+});
+
+test('saving a setting inside a transaction clears its cached value after commit', function () {
+    DB::transaction(function () {
+        SystemSetting::setValue('support_email', 'a@example.test');
+        Cache::put('system_setting:support_email', ['found' => true, 'value' => 'stale'], 600);
+    });
+
+    expect(Cache::has('system_setting:support_email'))->toBeFalse();
+});
+
+test('seeding inside a transaction clears the cached platform name after commit', function () {
+    DB::transaction(function () {
+        $this->seed(PublicSiteSeeder::class);
+        Cache::put('system_setting:platform_name', ['found' => false, 'value' => null], 600);
+    });
+
+    expect(Cache::has('system_setting:platform_name'))->toBeFalse();
+});
+
+test('the per-unit migration re-run leaves an edited support phone unchanged', function (string $before, string $after) {
+    expect(Artisan::call('migrate:rollback', ['--path' => [HARDENING_PER_UNIT_MIGRATION]]))->toBe(0);
+
+    DB::table('system_settings')->insert([
+        'key' => 'support_phone',
+        'value' => $before,
+        'group' => 'general',
+        'created_at' => now(),
+        'updated_at' => now(),
+    ]);
+
+    expect(Artisan::call('migrate', ['--path' => [HARDENING_PER_UNIT_MIGRATION]]))->toBe(0);
+
+    expect(DB::table('system_settings')->where('key', 'support_phone')->value('value'))->toBe($after);
+})->with([
+    'placeholder is cleared' => ['+977-01-5550100', ''],
+    'edited number is kept' => ['+977-01-4000000', '+977-01-4000000'],
+]);
+
+test('an undecodable JSON body returns 422 even when the query fields are valid', function (string $body) {
+    $query = http_build_query([
+        'name' => 'Test Owner',
+        'email' => 'owner@example.test',
+        'category' => 'general',
+        'subject' => 'Question about plans',
+        'message' => 'Which plan fits a single flat?',
+    ]);
+
+    $this->call('POST', route('public.contact.store').'?'.$query, [], [], [], [
+        'CONTENT_TYPE' => 'application/json',
+        'HTTP_ACCEPT' => 'application/json',
+    ], $body)
+        ->assertStatus(422)
+        ->assertJsonValidationErrors('body');
+
+    expect(SupportTicket::count())->toBe(0);
+
+    $this->call('POST', route('public.contact.store').'?'.$query, [], [], [], [
+        'CONTENT_TYPE' => 'application/json',
+    ], $body)
+        ->assertStatus(422);
+
+    expect(SupportTicket::count())->toBe(0);
+})->with([
+    'invalid UTF-8 in well-formed JSON' => ["{\"name\": \"\xB1\x31\"}"],
+    'broken syntax with valid UTF-8' => ['{"name": "Test Owner"'],
+]);

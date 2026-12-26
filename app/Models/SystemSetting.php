@@ -6,6 +6,7 @@ use App\Support\SafeCache;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
 
 /**
  * A key and value pair holding a platform-wide setting, grouped for display.
@@ -65,6 +66,6 @@ class SystemSetting extends Model
             $values,
         );
 
-        SafeCache::forget("system_setting:{$key}");
+        DB::afterCommit(static fn () => SafeCache::forget("system_setting:{$key}"));
     }
 }

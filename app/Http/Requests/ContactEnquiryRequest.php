@@ -3,6 +3,7 @@
 namespace App\Http\Requests;
 
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Http\Exceptions\HttpResponseException;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Validator;
 
@@ -27,18 +28,36 @@ class ContactEnquiryRequest extends FormRequest
     }
 
     /**
-     * Scrub invalid UTF-8 from every input bag before validation. Laravel flashes old input
-     * into a JSON-serialised session, so the invalid bytes must not survive in the input.
+     * Reject an undecodable JSON body before any field validation, then scrub invalid UTF-8
+     * from every input bag. Laravel flashes old input into a JSON-serialised session, so the
+     * invalid bytes must not survive in the input. The scrubbed bags are applied to both this
+     * request and the container's incoming request, because old input is flashed from the latter.
+     *
+     * @throws HttpResponseException
      */
     protected function prepareForValidation(): void
     {
+        if ($this->isJson() && $this->getContent() !== '' && ! json_validate($this->getContent())) {
+            $message = 'The request body must be valid JSON.';
+
+            throw new HttpResponseException(
+                response()->json(['message' => $message, 'errors' => ['body' => [$message]]], 422)
+            );
+        }
+
         $this->invalidUtf8Fields = [];
 
-        $this->query->replace($this->scrubBag($this->query->all()));
-        $this->request->replace($this->scrubBag($this->request->all()));
+        $query = $this->scrubBag($this->query->all());
+        $body = $this->scrubBag($this->request->all());
+        $json = $this->isJson() ? $this->scrubBag($this->json()->all()) : null;
 
-        if ($this->isJson()) {
-            $this->json()->replace($this->scrubBag($this->json()->all()));
+        foreach ([$this, $this->container->make('request')] as $target) {
+            $target->query->replace($query);
+            $target->request->replace($body);
+
+            if ($json !== null) {
+                $target->json()->replace($json);
+            }
         }
     }
 
