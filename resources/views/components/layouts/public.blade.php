@@ -10,14 +10,6 @@
         'Announcements' => route('public.announcements'),
         'Contact' => route('public.contact'),
     ];
-    $menuLinks = [
-        'About us' => route('public.about'),
-        'Platform Features' => route('public.features'),
-        'Subscription Pricing' => route('public.pricing'),
-        'Common Questions' => route('public.faqs'),
-        'Announcements' => route('public.announcements'),
-        'Contact us' => route('public.contact'),
-    ];
     $legalLinks = [
         'Terms' => route('public.legal', ['page' => 'terms']),
         'Privacy' => route('public.legal', ['page' => 'privacy']),
@@ -25,6 +17,7 @@
         'Cookies' => route('public.legal', ['page' => 'cookies']),
         'Acceptable use' => route('public.legal', ['page' => 'acceptable-use']),
     ];
+    $menuLinks = $navLinks + ['About us' => route('public.about')] + $legalLinks;
     $defaultDescription = 'NRN Connect is remote property management for rent, tenants, maintenance and owner reporting across Nepal.';
     $routeDescriptions = [
         'home' => 'NRN Connect is remote property management for rent, tenants, maintenance and owner reporting across Nepal.',
@@ -83,9 +76,20 @@
         })();
     </script>
 
+    <noscript><style>.header-left-wrap:focus-within #nav-menu { display: flex; }</style></noscript>
+
     {{ $head ?? '' }}
 
-    @vite(['resources/css/app.css', 'resources/css/landing.css', 'resources/js/app.js'])
+    @php
+        $manifestPath = public_path('build/manifest.json');
+        $inlineCss = $landing && ! \Illuminate\Support\Facades\Vite::isRunningHot() && is_file($manifestPath);
+    @endphp
+    @if ($inlineCss)
+        <style>{!! str_ireplace('</style', '<\/style', \Illuminate\Support\Facades\Vite::content('resources/css/app.css') . "\n" . \Illuminate\Support\Facades\Vite::content('resources/css/landing.css')) !!}</style>
+        @vite(['resources/js/app.js'])
+    @else
+        @vite(['resources/css/app.css', 'resources/css/landing.css', 'resources/js/app.js'])
+    @endif
 </head>
 <body class="min-h-screen bg-[#F4F7FB] font-sans text-ink antialiased dark:bg-[#0B0D12]">
 
@@ -114,9 +118,9 @@
                 </button>
             </div>
 
-            <div class="nav-menu" id="nav-menu" role="menu" aria-label="Expanded navigation">
+            <div class="nav-menu" id="nav-menu">
                 @foreach ($menuLinks as $label => $href)
-                    <a href="{{ $href }}" role="menuitem"><span>{{ $label }}</span><span aria-hidden="true">→</span></a>
+                    <a href="{{ $href }}" @class(['nav-menu-dup' => array_key_exists($label, $navLinks)])><span>{{ $label }}</span><span aria-hidden="true">→</span></a>
                 @endforeach
             </div>
         </div>

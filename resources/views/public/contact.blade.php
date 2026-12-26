@@ -5,20 +5,30 @@
             <p class="mt-4 text-muted">Send us an enquiry about onboarding, billing, a technical problem or anything else. Each enquiry is saved as a support ticket and you receive a reference code to quote in follow-up messages.</p>
 
             @if (filled($supportEmail) || filled($supportPhone))
-                <dl class="mt-8 space-y-4 rounded-xl border border-line bg-surface p-6 text-sm">
+                <div class="mt-8 w-fit max-w-full space-y-2 rounded-xl border border-line bg-surface p-4 text-sm">
                     @if (filled($supportEmail))
-                        <div>
-                            <dt class="font-medium text-ink">Email</dt>
-                            <dd><a href="mailto:{{ $supportEmail }}" class="text-muted underline underline-offset-4 hover:text-ink">{{ $supportEmail }}</a></dd>
-                        </div>
+                        <a href="mailto:{{ $supportEmail }}" class="flex items-center gap-4 rounded-lg p-2 text-ink no-underline transition-colors hover:bg-primary/5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary">
+                            <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary">
+                                <span class="material-symbols-outlined" aria-hidden="true">mail</span>
+                            </span>
+                            <span class="min-w-0">
+                                <span class="block text-muted">Email</span>
+                                <span class="block break-all font-medium">{{ $supportEmail }}</span>
+                            </span>
+                        </a>
                     @endif
                     @if (filled($supportPhone))
-                        <div>
-                            <dt class="font-medium text-ink">Phone</dt>
-                            <dd><a href="tel:{{ $supportPhone }}" class="text-muted underline underline-offset-4 hover:text-ink">{{ $supportPhone }}</a></dd>
-                        </div>
+                        <a href="tel:{{ $supportPhone }}" class="flex items-center gap-4 rounded-lg p-2 text-ink no-underline transition-colors hover:bg-primary/5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary">
+                            <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary">
+                                <span class="material-symbols-outlined" aria-hidden="true">call</span>
+                            </span>
+                            <span class="min-w-0">
+                                <span class="block text-muted">Phone</span>
+                                <span class="block break-all font-medium">{{ $supportPhone }}</span>
+                            </span>
+                        </a>
                     @endif
-                </dl>
+                </div>
             @endif
         </div>
 

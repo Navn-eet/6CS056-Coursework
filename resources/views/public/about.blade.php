@@ -77,24 +77,30 @@
                 <p class="mt-3 max-w-2xl text-sm leading-relaxed text-muted sm:text-base">
                     Reach us directly with questions about the platform or your account.
                 </p>
-                <dl class="mt-8 grid gap-6 sm:grid-cols-2">
+                <div class="mt-8 grid gap-6 sm:grid-cols-2">
                     @if (filled($supportEmail))
-                        <div>
-                            <dt class="text-sm font-medium text-muted">Email</dt>
-                            <dd class="mt-1 break-all text-base font-medium text-ink">
-                                <a href="mailto:{{ $supportEmail }}" class="underline decoration-line underline-offset-4 hover:decoration-accent">{{ $supportEmail }}</a>
-                            </dd>
-                        </div>
+                        <a href="mailto:{{ $supportEmail }}" class="flex items-center gap-4 rounded-lg p-2 text-ink no-underline transition-colors hover:bg-primary/5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary">
+                            <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary">
+                                <span class="material-symbols-outlined" aria-hidden="true">mail</span>
+                            </span>
+                            <span class="min-w-0">
+                                <span class="block text-sm text-muted">Email</span>
+                                <span class="block break-all font-medium">{{ $supportEmail }}</span>
+                            </span>
+                        </a>
                     @endif
                     @if (filled($supportPhone))
-                        <div>
-                            <dt class="text-sm font-medium text-muted">Phone</dt>
-                            <dd class="mt-1 text-base font-medium text-ink">
-                                <a href="tel:{{ $supportPhone }}" class="underline decoration-line underline-offset-4 hover:decoration-accent">{{ $supportPhone }}</a>
-                            </dd>
-                        </div>
+                        <a href="tel:{{ $supportPhone }}" class="flex items-center gap-4 rounded-lg p-2 text-ink no-underline transition-colors hover:bg-primary/5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary">
+                            <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary">
+                                <span class="material-symbols-outlined" aria-hidden="true">call</span>
+                            </span>
+                            <span class="min-w-0">
+                                <span class="block text-sm text-muted">Phone</span>
+                                <span class="block break-all font-medium">{{ $supportPhone }}</span>
+                            </span>
+                        </a>
                     @endif
-                </dl>
+                </div>
             </div>
         </section>
     @endif

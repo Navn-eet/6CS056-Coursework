@@ -169,7 +169,7 @@ function restore(form, key) {
     }
 
     for (const field of form.elements) {
-        if (!isDraftable(field) || !(field.name in values) || !isPristine(field)) {
+        if (!isDraftable(field) || field.hasAttribute('data-server-value') || !(field.name in values) || !isPristine(field)) {
             continue;
         }
 

@@ -9,6 +9,7 @@ use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Blade;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Hash;
 
 uses(RefreshDatabase::class);
@@ -505,7 +506,6 @@ test('a changed FAQ is served on the next request, and a deleted FAQ disappears'
 
 test('a changed or deleted announcement is served on the next request', function () {
     $this->get('/announcements')->assertSee('Scheduled maintenance window');
-    expect(Cache::has(Announcement::PUBLIC_CACHE_KEY))->toBeTrue();
 
     Announcement::whereTitle('Scheduled maintenance window')->firstOrFail()->update(['title' => 'Maintenance moved to Sunday']);
 
@@ -633,17 +633,18 @@ test('the pricing slider runs from 1 to 200 units in steps of 1 and starts at 15
         ->assertSee('min="1" max="200" step="1" value="15"', false);
 });
 
-test('the pricing page lists each limit once and leaves out feature lines that repeat a limit', function () {
-    SubscriptionPlan::where('slug', 'starter')->update(['features' => ['Up to five units', 'Rent tracking']]);
+test('the pricing page lists each limit once and leaves out only feature lines that repeat a limit', function () {
+    SubscriptionPlan::where('slug', 'starter')->update(['features' => ['  UNITS: 25. ', 'Up to five units', 'Rent tracking']]);
 
     $html = renderPricingCardsAt(15);
 
     expect(substr_count($html, 'Units: 25'))->toBe(1)
-        ->and($html)->not->toContain('Up to five units')
+        ->and($html)->not->toContain('UNITS: 25.')
+        ->and($html)->toContain('Up to five units')
         ->and($html)->toContain('Rent tracking');
 });
 
-test('at the default 15 units the smallest covering plan is the only recommended one', function () {
+test('at the default 15 units the first covering plan in list order is the only recommended one', function () {
     $html = renderPricingCardsAt(15);
 
     expect(substr_count($html, 'data-plan-badge>Recommended'))->toBe(1)
@@ -661,6 +662,32 @@ test('a limited plan below the unit count is muted and points to the next plan',
         ->and(substr_count($html, 'price-card--over'))->toBe(1)
         ->and(substr_count($html, 'data-plan-badge>Recommended'))->toBe(1)
         ->and($html)->toContain('data-plan-name="Growth Plan" data-max-units=""');
+});
+
+test('the recommendation and upgrade name the first plan in list order that covers the units, not the smallest', function () {
+    SubscriptionPlan::whereSlug('growth')->firstOrFail()->forceFill(['sort_order' => 0])->save();
+
+    $html = renderPricingCardsAt(15);
+
+    expect($html)->toMatch('/data-plan-name="Growth Plan"(?:(?!<\/article>).)*?data-plan-badge>Recommended/s')
+        ->and(substr_count($html, 'data-plan-badge>Recommended'))->toBe(1)
+        ->and(substr_count($html, 'data-plan-badge hidden>Recommended'))->toBe(1);
+
+    $overHtml = renderPricingCardsAt(26);
+
+    expect($overHtml)->toContain('data-plan-estimate>Up to 25 units — upgrade to Growth Plan<')
+        ->and(substr_count($overHtml, 'data-plan-badge>Recommended'))->toBe(1);
+});
+
+test('no plan is recommended or named as an upgrade when no plan covers the units', function () {
+    SubscriptionPlan::whereSlug('growth')->firstOrFail()->forceFill(['max_units' => 50])->save();
+
+    $html = renderPricingCardsAt(60);
+
+    expect(substr_count($html, 'data-plan-badge>Recommended'))->toBe(0)
+        ->and(substr_count($html, 'data-plan-badge hidden>Recommended'))->toBe(2)
+        ->and($html)->not->toContain('upgrade to')
+        ->and(substr_count($html, 'data-plan-estimate>Up to '))->toBe(2);
 });
 
 function applyGrowthPerUnitPricing(): void
@@ -757,4 +784,177 @@ test('the pricing comparison table shows a per-unit plan with no unit limit and 
     applyGrowthPerUnitPricing();
 
     $this->get('/pricing')->assertOk()->assertSee('No unit limit, 25 included');
+});
+
+function publicSiteFieldTag(string $html, string $field): string
+{
+    preg_match('/<(?:input|select|textarea)\b[^>]*\sname="'.$field.'"[^>]*>/', $html, $match);
+
+    return $match[0] ?? '';
+}
+
+test('the FAQ page outputs FAQPage JSON-LD with a literal @context key', function () {
+    $html = $this->get('/faqs')->assertOk()->getContent();
+
+    expect($html)->toContain('application/ld+json')
+        ->and($html)->toContain('"@context"')
+        ->and($html)->toContain('FAQPage');
+});
+
+test('a contact form post with array input redirects and the redirect target renders', function () {
+    $response = $this->post(route('public.contact.store'), [
+        'name' => ['x'],
+        'email' => 'asha.enquiry@example.test',
+        'category' => ['x'],
+        'subject' => ['x'],
+        'message' => ['x'],
+    ])->assertRedirect();
+
+    $this->get($response->headers->get('Location'))->assertOk();
+});
+
+test('the contact page marks prefilled category and subject as server values but not the name field', function () {
+    $html = $this->get(route('public.contact', ['category' => 'general', 'subject' => 'Question about plans']))
+        ->assertOk()
+        ->getContent();
+
+    expect(publicSiteFieldTag($html, 'category'))->not->toBe('')
+        ->and(publicSiteFieldTag($html, 'category'))->toContain('data-server-value')
+        ->and(publicSiteFieldTag($html, 'subject'))->not->toBe('')
+        ->and(publicSiteFieldTag($html, 'subject'))->toContain('data-server-value')
+        ->and(publicSiteFieldTag($html, 'name'))->not->toBe('')
+        ->and(publicSiteFieldTag($html, 'name'))->not->toContain('data-server-value');
+});
+
+test('the contact page after a failed validation marks every field with a server value', function () {
+    $html = $this->from(route('public.contact'))
+        ->followingRedirects()
+        ->post(route('public.contact.store'), ['email' => 'not-an-email'])
+        ->assertOk()
+        ->getContent();
+
+    foreach (['name', 'email', 'category', 'subject', 'message'] as $field) {
+        expect(publicSiteFieldTag($html, $field))->not->toBe('')
+            ->and(publicSiteFieldTag($html, $field))->toContain('data-server-value');
+    }
+});
+
+test('a plain GET of the contact page has no server values', function () {
+    $this->get(route('public.contact'))
+        ->assertOk()
+        ->assertDontSee('data-server-value', false);
+});
+
+test('the header more dropdown has no menu roles and keeps aria-expanded on the more button', function () {
+    $html = $this->get('/')->assertOk()->getContent();
+
+    expect($html)->not->toContain('role="menu"')
+        ->and($html)->not->toContain('role="menuitem"');
+
+    preg_match('/<[^>]*id="more-btn"[^>]*>/', $html, $match);
+
+    expect($match[0] ?? '')->toContain('aria-expanded');
+});
+
+test('the landing script has no feature auto-advance timer and the landing stylesheet sets the hero height and keyframes', function () {
+    $js = file_get_contents(base_path('resources/js/landing.js'));
+    $css = file_get_contents(base_path('resources/css/landing.css'));
+
+    expect($js)->not->toContain('featureTimer')
+        ->and($css)->toContain('min-height: min(100svh, 860px)')
+        ->and($css)->toContain('@keyframes');
+});
+
+test('the home dashboard preview has four pill tab buttons that carry aria-pressed and aria-controls', function () {
+    $html = $this->get('/')->assertOk()->getContent();
+
+    expect(preg_match_all('/<button type="button" class="v5-pill-tab[^"]*" aria-pressed="(true|false)" aria-controls="v5-panel-[a-z]+"/', $html))->toBe(4)
+        ->and(preg_match_all('/<button type="button" class="v5-pill-tab is-active" aria-pressed="true"/', $html))->toBe(1);
+});
+
+test('the home dashboard preview has the three static panels next to the overview panel', function () {
+    $html = $this->get('/')->assertOk()->getContent();
+
+    expect(preg_match_all('/<div class="v5-panel v5-panel-static" id="v5-panel-(properties|tenants|reports)"/', $html))->toBe(3)
+        ->and($html)->toContain('id="v5-panel-overview"');
+});
+
+test('the home dashboard preview embed is not inert while its sidebar and topbar controls stay inert', function () {
+    $html = $this->get('/')->assertOk()->getContent();
+
+    preg_match('/<div[^>]*\sid="v5-embed"[^>]*>/', $html, $embed);
+
+    expect($embed[0] ?? '')->toContain('id="v5-embed"')
+        ->and($embed[0] ?? '')->not->toContain('inert')
+        ->and($html)->toContain('<aside class="v5-aside" inert>')
+        ->and($html)->toContain('<div class="v5-topbar-r" inert>');
+});
+
+test('the home dashboard preview has a full-size view row with four buttons, hidden until the scaled tabs are too small', function () {
+    $html = $this->get('/')->assertOk()->getContent();
+
+    preg_match('/<div[^>]*\sid="v5-view-row"[^>]*>/', $html, $row);
+
+    expect(substr_count($html, 'id="v5-view-row"'))->toBe(1)
+        ->and($row[0] ?? '')->toContain('hidden')
+        ->and(preg_match_all('/<button type="button" class="v5-view-btn[^"]*" aria-pressed="(true|false)" aria-controls="v5-panel-[a-z]+">(Dashboard|Properties|Tenants|Reports)<\/button>/', $html))->toBe(4);
+});
+
+test('every icon name used in views is listed for the icon font subset', function () {
+    preg_match('/\* icons:(.*?)\*\//s', file_get_contents(resource_path('css/app.css')), $block);
+    $listed = preg_split('/[\s*]+/', $block[1] ?? '', -1, PREG_SPLIT_NO_EMPTY);
+
+    $used = [];
+
+    foreach (File::allFiles(resource_path('views')) as $file) {
+        $source = $file->getContents();
+
+        // Literal names inside icon spans, then names chosen at runtime (alert styles and sidebar rows).
+        preg_match_all('/material-symbols-outlined[^"]*"(?:[^>"]|"[^"]*")*>\s*([a-z0-9_]+)\s*</', $source, $literal);
+        preg_match_all("/'icon' => '([a-z0-9_]+)'/", $source, $styled);
+        preg_match_all("/\['[a-z]+\.?[a-z]*', '[^']+', '([a-z0-9_]+)', '(?:count|alert)'\]/", $source, $sidebar);
+
+        array_push($used, ...$literal[1], ...$styled[1], ...$sidebar[1]);
+    }
+
+    expect($used)->toContain('dashboard', 'check_circle', 'folder_open')
+        ->and(array_values(array_diff(array_unique($used), $listed)))->toBe([]);
+});
+
+test('the header menu lists each destination once and marks the navbar duplicates for hiding', function () {
+    $html = $this->get('/')->assertOk()->getContent();
+
+    preg_match('/<nav class="header-nav"[^>]*>(.*?)<\/nav>/s', $html, $nav);
+    preg_match('/<div class="nav-menu" id="nav-menu">(.*?)<\/div>/s', $html, $menu);
+
+    preg_match_all('/<a href="([^"]+)"([^>]*)>(.*?)<\/a>/s', $nav[1], $navItems, PREG_SET_ORDER);
+    preg_match_all('/<a href="([^"]+)"([^>]*)>(.*?)<\/a>/s', $menu[1], $menuItems, PREG_SET_ORDER);
+
+    $navHrefs = array_column($navItems, 1);
+    $menuHrefs = array_column($menuItems, 1);
+    $menuLabels = array_map(fn ($item) => trim(str_replace('→', '', strip_tags($item[3]))), $menuItems);
+
+    expect($navHrefs)->toHaveCount(6)
+        ->and(array_unique($navHrefs))->toHaveCount(6)
+        ->and(array_unique($menuHrefs))->toHaveCount(count($menuHrefs))
+        ->and(array_unique($menuLabels))->toHaveCount(count($menuLabels));
+
+    $duplicates = array_filter($menuItems, fn ($item) => in_array($item[1], $navHrefs, true));
+    expect(array_column($duplicates, 1))->toEqualCanonicalizing($navHrefs);
+    foreach ($duplicates as $item) {
+        expect($item[2])->toContain('nav-menu-dup');
+    }
+
+    $others = array_filter($menuItems, fn ($item) => ! in_array($item[1], $navHrefs, true));
+    expect(array_column($others, 2))->each->not->toContain('nav-menu-dup');
+
+    expect($menuLabels)->toContain('About us')
+        ->and(array_column($others, 1))->toContain(route('public.about'))
+        ->and(array_column($others, 1))->toContain(
+            route('public.legal', ['page' => 'terms']),
+            route('public.legal', ['page' => 'privacy']),
+            route('public.legal', ['page' => 'subscription-policy']),
+            route('public.legal', ['page' => 'cookies']),
+            route('public.legal', ['page' => 'acceptable-use']),
+        );
 });

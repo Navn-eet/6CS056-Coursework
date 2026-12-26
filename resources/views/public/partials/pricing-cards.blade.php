@@ -7,15 +7,14 @@
     $hasPerUnit = fn ($plan) => $plan->included_units !== null && $plan->extra_unit_monthly_price_npr !== null && $plan->extra_unit_yearly_price_npr !== null;
     // Per-unit plans charge the base price for the included units plus a rate for each unit above them.
     $priceFor = fn ($plan, $base, $extra) => $hasPerUnit($plan) ? $base + max(0, $initialUnits - $plan->included_units) * $extra : $base;
-    // Feature lines that repeat the Properties, Units, Managers or Storage limits are left out; the limits are listed once.
-    $extraFeatures = fn ($plan) => collect($plan->features ?? [])
-        ->reject(fn ($feature) => preg_match('/\b(units?|propert(y|ies)|managers?|storage)\b/i', $feature))
+    // Comparison key for a line: trimmed, lowercase, single spaces, no trailing period.
+    $normalise = fn ($text) => trim(rtrim(strtolower(trim(preg_replace('/\s+/', ' ', (string) $text))), '.'));
+    // A feature line is left out only when it repeats a limit line the card already shows.
+    $extraFeatures = fn ($plan, $limitLines) => collect($plan->features ?? [])
+        ->reject(fn ($feature) => in_array($normalise($feature), array_map($normalise, $limitLines), true))
         ->values();
-    $recommendedPlan = $hasPlans
-        ? (collect($plans)->filter(fn ($plan) => $coversUnits($plan, $initialUnits))->sortBy(fn ($plan) => $plan->max_units ?? PHP_INT_MAX)->first()
-            ?? collect($plans)->sortByDesc(fn ($plan) => $plan->max_units ?? PHP_INT_MAX)->first())
-        : null;
-    $coveringPlan = $recommendedPlan && $coversUnits($recommendedPlan, $initialUnits) ? $recommendedPlan : null;
+    // The first plan in list order that covers the initial units; null when none does.
+    $recommendedPlan = $hasPlans ? collect($plans)->first(fn ($plan) => $coversUnits($plan, $initialUnits)) : null;
 @endphp
 
 <div data-pricing>
@@ -60,8 +59,14 @@
                     $yearlyShown = $priceFor($plan, $plan->yearly_price_npr, $plan->extra_unit_yearly_price_npr);
                     $monthlyNote = $hasPerUnit($plan) ? $plan->included_units.' units included, then Rs. '.number_format($plan->extra_unit_monthly_price_npr).' per extra unit per month' : '';
                     $yearlyNote = $hasPerUnit($plan) ? $plan->included_units.' units included, then Rs. '.number_format($plan->extra_unit_yearly_price_npr).' per extra unit per year' : '';
+                    $limitLines = [
+                        'Properties: '.($plan->max_properties ?? 'Unlimited'),
+                        $plan->max_units !== null ? 'Units: '.$plan->max_units : ($plan->included_units !== null ? 'No unit limit, '.$plan->included_units.' included' : 'Units: Unlimited'),
+                        'Managers: '.($plan->max_managers ?? 'Unlimited'),
+                        'Storage: '.number_format($plan->max_storage_mb).' MB',
+                    ];
                     $estimate = $isOver
-                        ? 'Up to '.$plan->max_units.' units'.($coveringPlan ? ' — upgrade to '.$coveringPlan->name : '')
+                        ? 'Up to '.$plan->max_units.' units'.($recommendedPlan ? ' — upgrade to '.$recommendedPlan->name : '')
                         : '~Rs. '.number_format(round($monthlyShown / $initialUnits)).' / unit';
                 @endphp
                 <article class="price-card{{ $plan->is_featured ? ' price-card--featured' : '' }}{{ $isOver ? ' price-card--over' : '' }}" data-plan data-plan-name="{{ $plan->name }}" data-max-units="{{ $plan->max_units ?? '' }}" data-monthly-npr="{{ $plan->monthly_price_npr }}" data-yearly-npr="{{ $plan->yearly_price_npr }}" data-included-units="{{ $hasPerUnit($plan) ? $plan->included_units : '' }}" data-extra-monthly-npr="{{ $hasPerUnit($plan) ? $plan->extra_unit_monthly_price_npr : '' }}" data-extra-yearly-npr="{{ $hasPerUnit($plan) ? $plan->extra_unit_yearly_price_npr : '' }}">
@@ -86,17 +91,10 @@
                     </div>
 
                     <ul class="price-list">
-                        <li><span class="price-mark" aria-hidden="true">+</span><span>Properties: {{ $plan->max_properties ?? 'Unlimited' }}</span></li>
-                        @if ($plan->max_units !== null)
-                            <li><span class="price-mark" aria-hidden="true">+</span><span>Units: {{ $plan->max_units }}</span></li>
-                        @elseif ($plan->included_units !== null)
-                            <li><span class="price-mark" aria-hidden="true">+</span><span>No unit limit, {{ $plan->included_units }} included</span></li>
-                        @else
-                            <li><span class="price-mark" aria-hidden="true">+</span><span>Units: Unlimited</span></li>
-                        @endif
-                        <li><span class="price-mark" aria-hidden="true">+</span><span>Managers: {{ $plan->max_managers ?? 'Unlimited' }}</span></li>
-                        <li><span class="price-mark" aria-hidden="true">+</span><span>Storage: {{ number_format($plan->max_storage_mb) }} MB</span></li>
-                        @foreach ($extraFeatures($plan) as $feature)
+                        @foreach ($limitLines as $line)
+                            <li><span class="price-mark" aria-hidden="true">+</span><span>{{ $line }}</span></li>
+                        @endforeach
+                        @foreach ($extraFeatures($plan, $limitLines) as $feature)
                             <li><span class="price-mark" aria-hidden="true">+</span><span>{{ $feature }}</span></li>
                         @endforeach
                     </ul>

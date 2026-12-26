@@ -11,7 +11,7 @@
 
     <section aria-label="Feature preview" class="mt-10">
         <figure class="overflow-hidden rounded-xl border border-line bg-soft">
-            <img src="{{ asset('images/landing-3.webp') }}" width="800" height="447" loading="lazy" decoding="async" alt="Thamel Residency, one of the properties managed in NRN Connect" class="block aspect-[16/7] w-full object-cover">
+            <img src="{{ asset('images/landing-3.webp') }}" width="800" height="447" fetchpriority="high" decoding="async" alt="Thamel Residency, one of the properties managed in NRN Connect" class="block aspect-[16/7] w-full object-cover">
             <figcaption class="px-5 py-3 text-sm text-muted">Thamel Residency</figcaption>
         </figure>
     </section>

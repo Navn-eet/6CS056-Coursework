@@ -1,15 +1,13 @@
-import Lenis from 'lenis';
 import 'lenis/dist/lenis.css';
-import gsap from 'gsap';
-import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import ria from './ria.js';
 import device from './device-apis.js';
 import { initPublic } from './public.js';
 
 window.NRN = { ria, device };
 
-// Smooth wheel scrolling on public pages only. Skipped under reduced motion; started when the browser is idle.
-function startSmoothScroll() {
+// Smooth wheel scrolling on public pages only. Skipped under reduced motion; the libraries are fetched
+// after load, when the browser is idle.
+async function startSmoothScroll() {
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
         return;
     }
@@ -18,6 +16,13 @@ function startSmoothScroll() {
         return;
     }
 
+    const [{ default: Lenis }, { default: gsap }, { ScrollTrigger }] = await Promise.all([
+        import('lenis'),
+        import('gsap'),
+        import('gsap/ScrollTrigger'),
+    ]);
+
+    // ScrollTrigger.update is a no-op until a page script registers the plugin and creates triggers.
     const lenis = new Lenis({ duration: 1.1 });
 
     lenis.on('scroll', ScrollTrigger.update);
@@ -25,10 +30,18 @@ function startSmoothScroll() {
     gsap.ticker.lagSmoothing(0);
 }
 
-if ('requestIdleCallback' in window) {
-    window.requestIdleCallback(startSmoothScroll);
+function scheduleSmoothScroll() {
+    if ('requestIdleCallback' in window) {
+        window.requestIdleCallback(startSmoothScroll);
+    } else {
+        setTimeout(startSmoothScroll, 150);
+    }
+}
+
+if (document.readyState === 'complete') {
+    scheduleSmoothScroll();
 } else {
-    setTimeout(startSmoothScroll, 150);
+    window.addEventListener('load', scheduleSmoothScroll, { once: true });
 }
 
 device.theme.init();

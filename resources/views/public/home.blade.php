@@ -36,10 +36,6 @@
 @endpush
 
 <x-layouts.public :landing="true" title="NRN Connect | Remote property management for Nepal">
-    <x-slot:head>
-        <noscript><style>.hero-line-inner{transform:none}</style></noscript>
-    </x-slot:head>
-
 
   <!-- Squircle SVG clipPath (exponent 4.2 superellipse) -->
   <svg width="0" height="0" style="position:absolute;pointer-events:none" aria-hidden="true">
@@ -98,9 +94,9 @@
             <span class="macbook-cam"></span>
           </div>
           <div class="hero-mac-screen" id="hero-mac-screen">
-            <div class="v5-embed" id="v5-embed" aria-label="NRN Connect Property Management Dashboard" inert>
+            <div class="v5-embed" id="v5-embed" aria-label="NRN Connect Property Management Dashboard">
               <!-- Sidebar -->
-              <aside class="v5-aside">
+              <aside class="v5-aside" inert>
                 <div class="v5-side-top">
                   <div class="v5-brand-row">
                     <a href="#overview" class="v5-brand-link">
@@ -172,14 +168,14 @@
                 <header class="v5-topbar">
                   <div class="v5-topbar-l">
                     <span class="v5-icon-circle-40"><span class="material-symbols-outlined" aria-hidden="true" style="font-size:20px;">dock_to_right</span></span>
-                    <nav class="v5-pill-nav">
-                      <a href="#overview" class="v5-pill-tab is-active"><span class="material-symbols-outlined" aria-hidden="true" style="font-size:18px;">dashboard</span><span>Dashboard</span></a>
-                      <a href="#properties" class="v5-pill-tab"><span class="material-symbols-outlined" aria-hidden="true" style="font-size:18px;">home_work</span><span>Properties</span></a>
-                      <a href="#tenants" class="v5-pill-tab"><span class="material-symbols-outlined" aria-hidden="true" style="font-size:18px;">group</span><span>Tenants</span></a>
-                      <a href="#reports" class="v5-pill-tab"><span class="material-symbols-outlined" aria-hidden="true" style="font-size:18px;">flag</span><span>Reports</span></a>
+                    <nav class="v5-pill-nav" aria-label="Dashboard views">
+                      <button type="button" class="v5-pill-tab is-active" aria-pressed="true" aria-controls="v5-panel-overview"><span class="material-symbols-outlined" aria-hidden="true" style="font-size:18px;">dashboard</span><span>Dashboard</span></button>
+                      <button type="button" class="v5-pill-tab" aria-pressed="false" aria-controls="v5-panel-properties"><span class="material-symbols-outlined" aria-hidden="true" style="font-size:18px;">home_work</span><span>Properties</span></button>
+                      <button type="button" class="v5-pill-tab" aria-pressed="false" aria-controls="v5-panel-tenants"><span class="material-symbols-outlined" aria-hidden="true" style="font-size:18px;">group</span><span>Tenants</span></button>
+                      <button type="button" class="v5-pill-tab" aria-pressed="false" aria-controls="v5-panel-reports"><span class="material-symbols-outlined" aria-hidden="true" style="font-size:18px;">flag</span><span>Reports</span></button>
                     </nav>
                   </div>
-                  <div class="v5-topbar-r">
+                  <div class="v5-topbar-r" inert>
                     <div class="v5-shell-sw">
                       <span class="v5-shell-btn is-active" style="display:inline-flex;align-items:center;">Expanded</span>
                       <span class="v5-shell-btn" style="display:inline-flex;align-items:center;">Rail</span>
@@ -198,7 +194,8 @@
                   </div>
                 </header>
 
-                <main class="v5-content">
+                <main class="v5-content v5-views">
+                  <div class="v5-panel v5-panel-overview is-active" id="v5-panel-overview">
                   <div class="v5-greet-row">
                     <div style="display:flex;flex-direction:column;gap:4px;">
                       <h2 class="v5-h1">Good morning, Sita!</h2>
@@ -212,9 +209,9 @@
                     <div style="display:flex;align-items:center;gap:8px;">
                       <label class="v5-search-wrap">
                         <span class="material-symbols-outlined" aria-hidden="true" style="font-size:18px;color:var(--v5-muted);position:absolute;left:14px;">search</span>
-                        <input type="search" name="preview_search" readonly value placeholder="Search properties, units..." aria-label="Search properties and units" class="v5-search-input">
+                        <input type="search" name="preview_search" readonly value tabindex="-1" placeholder="Search properties, units..." aria-label="Search properties and units" class="v5-search-input">
                       </label>
-                      <button type="button" class="v5-new-btn">
+                      <button type="button" class="v5-new-btn" tabindex="-1">
                         <span class="material-symbols-outlined" aria-hidden="true" style="font-size:18px;">add</span>
                         <span>New property</span>
                       </button>
@@ -378,6 +375,100 @@
                       </div>
                     </article>
                   </section>
+                  </div>
+
+                  <!-- Static preview views: no data, switched by the pill tabs -->
+                  <div class="v5-panel v5-panel-static" id="v5-panel-properties">
+                    <section class="v5-grid-12">
+                      <article class="v5-card v5-col-8">
+                        <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
+                          <h2 class="v5-card-title">Properties</h2>
+                          <span class="v5-chip-pill"><span>14 buildings · 142 units</span></span>
+                        </div>
+                        <div style="display:flex;flex-direction:column;gap:12px;">
+                          <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
+                            <div style="display:flex;flex-direction:column;">
+                              <span style="font-size:14px;font-weight:500;color:var(--v5-ink);">Thamel Residency</span>
+                              <span style="font-size:12px;color:var(--v5-muted);font-variant-numeric:tabular-nums;">Rs. 118,400 / mo</span>
+                            </div>
+                            <span class="v5-badge-box"><span style="width:6px;height:6px;border-radius:9999px;background:#10B981;"></span><span>98%</span></span>
+                          </div>
+                          <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
+                            <div style="display:flex;flex-direction:column;">
+                              <span style="font-size:14px;font-weight:500;color:var(--v5-ink);">Patan Crest</span>
+                              <span style="font-size:12px;color:var(--v5-muted);font-variant-numeric:tabular-nums;">Rs. 94,200 / mo</span>
+                            </div>
+                            <span class="v5-badge-box"><span style="width:6px;height:6px;border-radius:9999px;background:#60A5FA;"></span><span>94%</span></span>
+                          </div>
+                        </div>
+                      </article>
+                      <article class="v5-card v5-col-4">
+                        <h2 class="v5-card-title">Unit Occupancy</h2>
+                        <div style="display:flex;flex-direction:column;gap:4px;">
+                          <span style="font-family:&#39;Plus Jakarta Sans&#39;,sans-serif;font-size:32px;line-height:40px;font-weight:600;color:var(--v5-ink);font-variant-numeric:tabular-nums;">142</span>
+                          <span style="font-size:12px;color:var(--v5-muted);">Total units · 96.4% occupied</span>
+                        </div>
+                        <ul style="display:flex;flex-direction:column;gap:6px;font-size:12px;">
+                          <li style="display:flex;justify-content:space-between;"><span>Notice</span><span style="color:var(--v5-muted);">9</span></li>
+                          <li style="display:flex;justify-content:space-between;"><span>Vacant</span><span style="color:var(--v5-muted);">2</span></li>
+                        </ul>
+                      </article>
+                    </section>
+                  </div>
+
+                  <div class="v5-panel v5-panel-static" id="v5-panel-tenants">
+                    <section class="v5-grid-12">
+                      <article class="v5-card v5-col-8">
+                        <h2 class="v5-card-title">Tenants</h2>
+                        <div style="display:flex;flex-direction:column;gap:12px;">
+                          <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
+                            <div style="display:flex;flex-direction:column;">
+                              <span style="font-size:14px;font-weight:500;color:var(--v5-ink);">Ram Shrestha</span>
+                              <span style="font-size:12px;color:var(--v5-muted);">Patan Crest · Unit 4B</span>
+                            </div>
+                            <span class="v5-badge-box"><span>Dec 18, 14:00</span></span>
+                          </div>
+                          <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
+                            <div style="display:flex;flex-direction:column;">
+                              <span style="font-size:14px;font-weight:500;color:var(--v5-ink);">Sita Gurung</span>
+                              <span style="font-size:12px;color:var(--v5-muted);">Thamel Residency</span>
+                            </div>
+                            <span class="v5-badge-box"><span>Renewing</span></span>
+                          </div>
+                        </div>
+                      </article>
+                      <article class="v5-card v5-col-4">
+                        <h2 class="v5-card-title">Leases</h2>
+                        <ul style="display:flex;flex-direction:column;gap:6px;font-size:12px;">
+                          <li style="display:flex;justify-content:space-between;"><span>Long-Term</span><span style="color:var(--v5-muted);">48</span></li>
+                          <li style="display:flex;justify-content:space-between;"><span>Renewing</span><span style="color:var(--v5-muted);">19</span></li>
+                          <li style="display:flex;justify-content:space-between;"><span>Notice</span><span style="color:var(--v5-muted);">9</span></li>
+                        </ul>
+                      </article>
+                    </section>
+                  </div>
+
+                  <div class="v5-panel v5-panel-static" id="v5-panel-reports">
+                    <section class="v5-grid-12">
+                      <article class="v5-card v5-col-8">
+                        <h2 class="v5-card-title">Rent Revenue</h2>
+                        <div style="display:flex;flex-direction:column;align-items:flex-start;gap:4px;">
+                          <span style="font-family:&#39;Plus Jakarta Sans&#39;,sans-serif;font-size:32px;line-height:40px;font-weight:600;color:var(--v5-ink);font-variant-numeric:tabular-nums;"><span style="color:var(--v5-muted);">Rs.</span> 284,500</span>
+                          <div style="display:flex;align-items:center;gap:8px;">
+                            <span class="v5-badge-box"><span style="width:6px;height:6px;border-radius:9999px;background:#10B981;"></span><span>+8.3%</span></span>
+                            <span style="font-size:12px;color:var(--v5-muted);font-variant-numeric:tabular-nums;">vs Rs. 262,700 last period</span>
+                          </div>
+                        </div>
+                      </article>
+                      <article class="v5-card v5-col-4">
+                        <h2 class="v5-card-title">Owner Statements</h2>
+                        <div style="display:flex;flex-direction:column;align-items:flex-start;gap:4px;">
+                          <span style="font-family:&#39;Plus Jakarta Sans&#39;,sans-serif;font-size:24px;font-weight:600;color:var(--v5-ink);font-variant-numeric:tabular-nums;">Rs. 41,200</span>
+                          <span class="v5-badge-box"><span style="width:6px;height:6px;border-radius:9999px;background:#10B981;"></span><span>+12.4%</span></span>
+                        </div>
+                      </article>
+                    </section>
+                  </div>
                 </main>
               </div>
             </div>
@@ -385,6 +476,12 @@
         </div>
         <div class="hero-mac-base" aria-hidden="true">
           <span class="hero-mac-lip"></span>
+        </div>
+        <div class="v5-view-row" id="v5-view-row" role="group" aria-label="Dashboard views" hidden>
+          <button type="button" class="v5-view-btn is-active" aria-pressed="true" aria-controls="v5-panel-overview">Dashboard</button>
+          <button type="button" class="v5-view-btn" aria-pressed="false" aria-controls="v5-panel-properties">Properties</button>
+          <button type="button" class="v5-view-btn" aria-pressed="false" aria-controls="v5-panel-tenants">Tenants</button>
+          <button type="button" class="v5-view-btn" aria-pressed="false" aria-controls="v5-panel-reports">Reports</button>
         </div>
 
         <!-- Exact 1:1 Cloned V5 Dashboard Cards (FLIP from dashboard into sentence below) -->

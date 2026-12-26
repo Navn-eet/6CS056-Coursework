@@ -20,4 +20,7 @@ export default defineConfig({
             ignored: ['**/storage/framework/views/**'],
         },
     },
+    worker: {
+        format: 'es',
+    },
 });

@@ -155,10 +155,8 @@ function initUnitSlider() {
         const yearly = scope.querySelector('[data-billing][aria-pressed="true"]')?.dataset.billing === 'yearly';
         const covering = plans.filter((plan) => limitOf(plan) >= units);
 
-        // Smallest covering plan (DOM order breaks ties); the largest plan when none covers the units.
-        const recommended = covering.length > 0
-            ? covering.reduce((best, plan) => (limitOf(plan) < limitOf(best) ? plan : best))
-            : (plans.length > 0 ? plans.reduce((best, plan) => (limitOf(plan) > limitOf(best) ? plan : best)) : null);
+        // The first plan in list order that covers the units; null when none does.
+        const recommended = covering[0] ?? null;
 
         // The badge follows the recommendation; featured card styling is left to the markup.
         plans.forEach((plan) => {
@@ -601,6 +599,17 @@ function showFieldError(form, name, message) {
     return true;
 }
 
+/** readOnly keeps text fields in the request; disabled drops the select from drafts, so it is re-enabled as soon as the request ends. */
+function setFieldsLocked(form, locked) {
+    form.querySelectorAll('input[type="text"], input[type="email"], textarea').forEach((field) => {
+        field.readOnly = locked;
+    });
+
+    form.querySelectorAll('select').forEach((field) => {
+        field.disabled = locked;
+    });
+}
+
 /** Success needs the 201 status and the message and reference the endpoint returns. */
 function isConfirmed(response) {
     return response.ok
@@ -628,17 +637,34 @@ function initContactForm() {
         }
     };
 
+    let sending = false;
+
     form.addEventListener('submit', async (event) => {
         event.preventDefault();
 
-        // Build the payload before the button is disabled.
+        if (sending) {
+            return;
+        }
+
+        sending = true;
+
+        // Build the payload before the fields are locked.
         const body = new FormData(form);
 
         if (status) {
             status.textContent = 'Sending your enquiry...';
         }
 
-        const response = await ria.withLoading(button, () => ria.postForm(form.action, body));
+        setFieldsLocked(form, true);
+
+        let response;
+
+        try {
+            response = await ria.withLoading(button, () => ria.postForm(form.action, body));
+        } finally {
+            setFieldsLocked(form, false);
+            sending = false;
+        }
 
         clearFieldErrors(form);
 

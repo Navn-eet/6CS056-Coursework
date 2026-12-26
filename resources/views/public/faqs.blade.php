@@ -1,15 +1,18 @@
 <x-layouts.public title="FAQs">
     @if (count($faqs) > 0)
         @push('jsonld')
-            <script type="application/ld+json">{!! json_encode([
-                '@context' => 'https://schema.org',
-                '@type' => 'FAQPage',
-                'mainEntity' => $faqs->map(fn ($faq) => [
-                    '@type' => 'Question',
-                    'name' => $faq->question,
-                    'acceptedAnswer' => ['@type' => 'Answer', 'text' => $faq->answer],
-                ])->values()->all(),
-            ], JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) !!}</script>
+            @php
+                $jsonld = [
+                    '@context' => 'https://schema.org',
+                    '@type' => 'FAQPage',
+                    'mainEntity' => $faqs->map(fn ($faq) => [
+                        '@type' => 'Question',
+                        'name' => $faq->question,
+                        'acceptedAnswer' => ['@type' => 'Answer', 'text' => $faq->answer],
+                    ])->values()->all(),
+                ];
+            @endphp
+            <script type="application/ld+json">{!! json_encode($jsonld, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) !!}</script>
         @endpush
     @endif
 

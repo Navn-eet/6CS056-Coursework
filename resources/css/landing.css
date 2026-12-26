@@ -18,7 +18,6 @@
 @import "@fontsource/syncopate/latin-700.css";
 @import "@fontsource/michroma/latin-400.css";
 @import "@fontsource/archivo-black/latin-400.css";
-@import "@fontsource/material-symbols-outlined/latin-400.css";
 
 :root {
       --ink: #111418;
@@ -199,6 +198,8 @@ html.dark .header-pill {
       display: none;
       flex-direction: column;
       gap: calc(4 * var(--u));
+      max-height: calc(100vh - 100px);
+      overflow-y: auto;
       z-index: 60;
 }
 html.dark .nav-menu {
@@ -220,6 +221,12 @@ html.dark .nav-menu {
 }
 .nav-menu a:hover {
       background: rgba(128, 138, 158, 0.16);
+}
+/* Navbar shows at 768px and up while the header is not compact; the menu then hides its navbar duplicates */
+@media (min-width: 768px) {
+  .site-header:not(.compact) .nav-menu a.nav-menu-dup {
+      display: none;
+  }
 }
 .header-pill--right {
       height: calc(60 * var(--u));
@@ -294,8 +301,7 @@ html.dark .try-chip:hover {
       position: relative;
       display: flex;
       flex-direction: column;
-      height: auto;
-      min-height: 0;
+      min-height: min(100svh, 860px);
       justify-content: flex-start;
       overflow: hidden;
       background: linear-gradient(180deg, #dbe3ee 0%, #eef2f8 62%, #f4f7fb 100%);
@@ -303,12 +309,13 @@ html.dark .try-chip:hover {
 html.dark .hero {
       background: linear-gradient(180deg, #10141f 0%, #151b28 62%, #0b0d12 100%);
 }
+/* Canvas is 1.5x the fitted box (CANVAS_SCALE in hero-worker.js) so a swinging fob is never cut off. */
 #hero-canvas {
       position: absolute;
       top: var(--hero-canvas-top);
       left: 0;
       width: 100%;
-      height: clamp(320px, 46vh, 480px);
+      height: calc(var(--hero-canvas-h) * 1.5);
       pointer-events: none;
       z-index: 1;
 }
@@ -378,6 +385,26 @@ html.dark .hero-cta {
 }
 html.dark .hero-cta:hover {
       background: #e2e8f0;
+}
+/* Hero entrance: CSS only, so it runs without JS. Sub and CTA use fill-mode backwards so the CTA hover transform works afterwards. */
+@media (prefers-reduced-motion: no-preference) {
+  @keyframes hero-line-rise {
+    from { transform: translateY(105%); }
+    to { transform: translateY(0); }
+  }
+  @keyframes hero-fade-up {
+    from { transform: translateY(24px); opacity: 0; }
+    to { transform: translateY(0); opacity: 1; }
+  }
+  .hero-line-inner {
+    animation: hero-line-rise 1.2s cubic-bezier(0.16, 1, 0.3, 1) both;
+  }
+  .hero-sub {
+    animation: hero-fade-up 1s cubic-bezier(0.16, 1, 0.3, 1) 0.2s backwards;
+  }
+  .hero-cta {
+    animation: hero-fade-up 1s cubic-bezier(0.16, 1, 0.3, 1) 0.3s backwards;
+  }
 }
 /* ========== SECTION 2: LOGO TICKER ========== */
 .ticker-section {
@@ -479,7 +506,8 @@ html.dark .hero-mac-lid {
 }
 /* Exact Scoped V5 Dashboard (1280x880 scaled cleanly inside MacBook Pro screen) */
 .v5-embed,
-    .v5-clone-host {
+    .v5-clone-host,
+    .v5-view-row {
       --v5-bg: #111214;
       --v5-aside-bg: #181A1E;
       --v5-card-bg: #181A1E;
@@ -495,7 +523,8 @@ html.dark .hero-mac-lid {
 /* Light-mode V5 tokens: Section 4 starts Light; Section 3 flips to Light when page is Dark */
 #features .v5-embed,
     html.dark #timeline .v5-embed,
-    html.dark #timeline .v5-clone-host {
+    html.dark #timeline .v5-clone-host,
+    html.dark #timeline .v5-view-row {
       --v5-bg: #F6F7F9;
       --v5-aside-bg: #FFFFFF;
       --v5-card-bg: #FFFFFF;
@@ -663,12 +692,32 @@ html.dark #features .v5-embed {
 }
 .v5-pill-nav { display: inline-flex; align-items: center; gap: 4px;
 }
-.v5-pill-tab {
+/* Scoped selectors beat `.v5-embed button` (reset to border 0, padding 0), which the pill tabs now also match */
+.v5-embed .v5-pill-tab {
       display: inline-flex; align-items: center; gap: 4px; height: 40px; padding: 0 16px; border-radius: 9999px;
       background: var(--v5-card-bg); border: 1px solid var(--v5-border); color: var(--v5-muted); font-size: 14px; font-weight: 500;
 }
-.v5-pill-tab.is-active { background: var(--v5-inv-bg); border-color: var(--v5-inv-bg); color: var(--v5-inv-ink);
+.v5-embed .v5-pill-tab.is-active { background: var(--v5-inv-bg); border-color: var(--v5-inv-bg); color: var(--v5-inv-ink);
 }
+.v5-embed .v5-pill-tab:focus-visible {
+      outline: 2px solid #ff5512;
+      outline-offset: 2px;
+}
+/* Full-size view switch shown under the preview when its scaled pill tabs are too small (set by landing.js) */
+.v5-view-row {
+      display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; box-sizing: border-box;
+      width: 100%; max-width: 100%; min-width: 0; margin-top: 12px;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif; color: var(--v5-ink);
+}
+.v5-view-row[hidden] { display: none; }
+.v5-view-btn {
+      display: inline-flex; align-items: center; justify-content: center; box-sizing: border-box;
+      min-height: 44px; max-width: 100%; padding: 0 16px; border-radius: 9999px; margin: 0;
+      background: var(--v5-card-bg); border: 1px solid var(--v5-border); color: var(--v5-muted);
+      font: inherit; font-size: 14px; font-weight: 500; line-height: 1.2; text-align: center; cursor: pointer;
+}
+.v5-view-btn.is-active { background: var(--v5-inv-bg); border-color: var(--v5-inv-bg); color: var(--v5-inv-ink); }
+.v5-view-btn:focus-visible { outline: 2px solid #ff5512; outline-offset: 2px; }
 .v5-shell-sw {
       display: inline-flex; align-items: center; gap: 4px; height: 40px; padding: 0 4px; border-radius: 9999px;
       background: var(--v5-card-bg); border: 1px solid var(--v5-border);
@@ -690,6 +739,13 @@ html.dark #features .v5-embed {
 }
 .v5-content { flex: 1; padding: 8px 24px 24px; display: flex; flex-direction: column; gap: 24px;
 }
+/* Preview views: inactive panels are only hidden (visibility), so the overview keeps its layout box and the card measurements stay valid */
+.v5-views { position: relative; }
+.v5-panel { display: flex; flex-direction: column; gap: 24px; }
+.v5-panel:not(.is-active) { visibility: hidden; }
+.v5-panel-static { position: absolute; top: 8px; right: 24px; bottom: 24px; left: 24px; }
+.v5-panel-static > .v5-grid-12 { flex: 1; }
+.v5-panel-static .v5-card { justify-content: flex-start; }
 .v5-greet-row { display: flex; align-items: center; justify-content: space-between; gap: 16px;
 }
 .v5-h1 { font-family: 'Plus Jakarta Sans', sans-serif; font-size: 32px; line-height: 40px; letter-spacing: -0.4px; font-weight: 600; color: var(--v5-ink);
@@ -2098,7 +2154,7 @@ html.dark .price-card--featured .price-btn:hover {
 .faq-list {
       display: flex;
       flex-direction: column;
-      justify-content: space-between;
+      justify-content: flex-start;
       border-top: 1px solid var(--card-border);
 }
 .faq-item {

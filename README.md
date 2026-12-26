@@ -2,7 +2,7 @@
 
 A web application for non-resident Nepali property owners to manage properties, tenancies, rent and maintenance from abroad.
 
-![PHP](https://img.shields.io/badge/PHP-8.4%2B-777BB4?style=for-the-badge&logo=php&logoColor=white)
+![PHP](https://img.shields.io/badge/PHP-8.4.1%2B-777BB4?style=for-the-badge&logo=php&logoColor=white)
 ![Laravel](https://img.shields.io/badge/Laravel-13-FF2D20?style=for-the-badge&logo=laravel&logoColor=white)
 ![MySQL](https://img.shields.io/badge/MySQL-8.4-4479A1?style=for-the-badge&logo=mysql&logoColor=white)
 ![Redis](https://img.shields.io/badge/Redis-optional-DC382D?style=for-the-badge&logo=redis&logoColor=white)
@@ -55,7 +55,7 @@ Card billing applies only to owner subscriptions.
 
 | Layer | Technology | Status |
 |---|---|---|
-| Backend | ![PHP](https://img.shields.io/badge/PHP-8.4%2B-777BB4?style=flat-square&logo=php&logoColor=white) ![Laravel](https://img.shields.io/badge/Laravel-13-FF2D20?style=flat-square&logo=laravel&logoColor=white) Eloquent ORM, form requests | Built |
+| Backend | ![PHP](https://img.shields.io/badge/PHP-8.4.1%2B-777BB4?style=flat-square&logo=php&logoColor=white) ![Laravel](https://img.shields.io/badge/Laravel-13-FF2D20?style=flat-square&logo=laravel&logoColor=white) Eloquent ORM, form requests | Built |
 | Database | ![MySQL](https://img.shields.io/badge/MySQL-8.4-4479A1?style=flat-square&logo=mysql&logoColor=white) | Built |
 | Caching | ![Redis](https://img.shields.io/badge/Redis-optional-DC382D?style=flat-square&logo=redis&logoColor=white) through `predis/predis`, with a file-store fallback | Built |
 | Frontend | Blade components, ![Tailwind CSS](https://img.shields.io/badge/Tailwind%20CSS-4-06B6D4?style=flat-square&logo=tailwindcss&logoColor=white) ![Vite](https://img.shields.io/badge/Vite-8-646CFF?style=flat-square&logo=vite&logoColor=white), ![JavaScript](https://img.shields.io/badge/JavaScript-vanilla-F7DF1E?style=flat-square&logo=javascript&logoColor=black) with Fetch | Built |
@@ -201,7 +201,7 @@ tests/
 
 ### Prerequisites
 
-- PHP 8.4.1 or newer with the `pdo_mysql`, `mbstring`, `openssl`, `tokenizer`, `xml`, `ctype`,
+- PHP 8.4.1+ with the `pdo_mysql`, `mbstring`, `openssl`, `tokenizer`, `xml`, `ctype`,
   `json` and `fileinfo` extensions
 - Composer 2
 - Node.js 20.19+ or 22.12+ with npm
@@ -236,6 +236,10 @@ and load the seed data:
 ```bash
 php artisan migrate --seed
 ```
+
+### Production Deployment
+
+Production must run with `APP_ENV=production`, and `APP_URL` must include the scheme, for example `APP_URL=https://nrn.example.com`. Without the scheme, generated links and asset URLs are broken.
 
 ## Commands Reference
 
