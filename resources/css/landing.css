@@ -2032,8 +2032,8 @@ html.dark .price-card--featured .price-list {
 }
 .price-list li {
       display: flex;
-      align-items: center;
-      justify-content: space-between;
+      align-items: baseline;
+      justify-content: flex-start;
       gap: calc(12 * var(--u));
       padding: calc(13 * var(--u)) 0;
       border-bottom: 1px solid var(--card-border);
@@ -2732,14 +2732,21 @@ html.dark .footer-bottom {
   }
 }
 
-/* Header nav between 768px and 820px: the design hides it at 820px and below */
+/* Header nav between 768px and 820px: the design hides it at 820px and below. Tight spacing keeps the more button inside the pill, and the menu opens under it. */
 @media (min-width: 768px) and (max-width: 820px) {
+  .site-header {
+    column-gap: 8px;
+  }
   .header-nav {
     display: flex;
-    gap: 10px;
-    margin-left: 16px;
-    margin-right: 12px;
+    gap: 8px;
+    margin-left: 10px;
+    margin-right: 6px;
     font-size: 12px;
+  }
+  .site-header:not(.compact) .nav-menu {
+    left: auto;
+    right: 0;
   }
 }
 
@@ -2747,6 +2754,29 @@ html.dark .footer-bottom {
 @media (max-width: 767px) {
   .nav-menu {
     max-width: calc(100vw - 24px);
+  }
+}
+
+/* Very narrow phones: tighten both header pills so the more button stays inside the left one */
+@media (max-width: 360px) {
+  .site-header {
+    padding-inline: 10px;
+    column-gap: 6px;
+  }
+  .header-pill--left,
+  .site-header.compact .header-pill--left {
+    padding: 0 8px;
+    gap: 6px;
+  }
+  .brand-logo {
+    font-size: 16px;
+  }
+  .header-pill--right {
+    padding-left: 8px;
+    gap: 6px;
+  }
+  .try-chip {
+    padding: 6px 8px;
   }
 }
 

@@ -35,7 +35,7 @@
                     <tr>
                         <th scope="row" class="px-4 py-3 font-medium text-ink">{{ $plan->name }}</th>
                         <td class="px-4 py-3 font-mono tabular-nums">{{ $plan->max_properties ?? 'Unlimited' }}</td>
-                        <td class="px-4 py-3 font-mono tabular-nums">{{ $plan->max_units ?? 'Unlimited' }}</td>
+                        <td class="px-4 py-3 font-mono tabular-nums">{{ $plan->max_units ?? ($plan->included_units !== null ? 'No unit limit, '.$plan->included_units.' included' : 'Unlimited') }}</td>
                         <td class="px-4 py-3 font-mono tabular-nums">{{ $plan->max_managers ?? 'Unlimited' }}</td>
                         <td class="px-4 py-3 font-mono tabular-nums">{{ number_format($plan->max_storage_mb) }} MB</td>
                     </tr>

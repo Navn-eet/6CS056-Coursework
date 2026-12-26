@@ -70,7 +70,7 @@
         </div>
     </section>
 
-    @if ($supportEmail || $supportPhone)
+    @if (filled($supportEmail) || filled($supportPhone))
         <section>
             <div class="rounded-xl border border-line bg-surface p-6">
                 <h2 class="font-display text-2xl font-semibold tracking-tight text-ink">Talk to our support team</h2>
@@ -78,7 +78,7 @@
                     Reach us directly with questions about the platform or your account.
                 </p>
                 <dl class="mt-8 grid gap-6 sm:grid-cols-2">
-                    @if ($supportEmail)
+                    @if (filled($supportEmail))
                         <div>
                             <dt class="text-sm font-medium text-muted">Email</dt>
                             <dd class="mt-1 break-all text-base font-medium text-ink">
@@ -86,7 +86,7 @@
                             </dd>
                         </div>
                     @endif
-                    @if ($supportPhone)
+                    @if (filled($supportPhone))
                         <div>
                             <dt class="text-sm font-medium text-muted">Phone</dt>
                             <dd class="mt-1 text-base font-medium text-ink">

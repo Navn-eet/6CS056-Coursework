@@ -29,7 +29,7 @@ The public website is built; the property management features are planned.
 
 | Area | Highlights | Status |
 |---|---|---|
-| Public website | Home, features, pricing with monthly/yearly and unit slider, FAQs with search, contact form, announcements, legal pages, sitemap, light and dark mode | Built |
+| Public website | Home, features, pricing with monthly/yearly prices, per-unit pricing above the included units and a unit slider, FAQs with search, contact form (the support phone is hidden when the `support_phone` setting is empty), announcements, legal pages, sitemap, light and dark mode | Built |
 | Accounts and roles | Registration, login, Google sign-in, email verification, password reset, invitations, identity verification, audit log | Planned |
 | Super Administrator portal | Users, verifications, plans, support tickets, content and SEO management, exports | Planned |
 | Properties | Standalone houses or multi-unit buildings with floors, units, common areas, photos, optional managers with per-property permissions | Planned |
@@ -141,7 +141,6 @@ public/
 ├── images/                             # Landing page images (WebP)
 ├── favicon.ico                         # Site icon
 ├── index.php                           # Web entry point
-├── robots.txt                          # Crawler rules
 └── .htaccess                           # Apache rewrite rules
 resources/
 ├── css/
@@ -186,12 +185,13 @@ resources/
     └── welcome.blade.php               # Welcome page markup, uses the public layout
 routes/
 ├── console.php                         # Artisan console commands
-└── web.php                             # Web routes for public pages, FAQ search, contact form and /sitemap.xml
+└── web.php                             # Web routes for public pages, FAQ search, contact form, /sitemap.xml and /robots.txt (crawler rules with the sitemap URL)
 storage/                                # Logs, compiled views, sessions and private uploads
 tests/
 ├── Feature/
 │   ├── FoundationSmokeTest.php         # Foundation smoke tests
 │   ├── PublicDataModelsTest.php        # Public data models
+│   ├── PublicHardeningTest.php         # Public website hardening checks
 │   └── PublicSiteTest.php              # Public website pages and contact form
 ├── Pest.php                            # Pest setup; feature tests use the shared TestCase
 └── TestCase.php                        # Base test case; guards the test database
@@ -217,6 +217,8 @@ php artisan key:generate
 npm ci
 npm run build
 ```
+
+`TRUSTED_PROXIES` is optional and empty by default. Set it to the proxy addresses only when the application runs behind a reverse proxy.
 
 ### Database Setup
 

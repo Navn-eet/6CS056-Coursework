@@ -4,6 +4,7 @@ use App\Models\Announcement;
 use App\Models\Faq;
 use App\Models\SubscriptionPlan;
 use App\Models\SupportTicket;
+use App\Models\SystemSetting;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Blade;
@@ -656,30 +657,104 @@ test('a limited plan below the unit count is muted and points to the next plan',
     $html = renderPricingCardsAt(26);
 
     expect($html)->toContain('class="price-card price-card--over" data-plan data-plan-name="Starter Plan"')
-        ->and($html)->toContain('data-next-plan="Growth Plan"')
         ->and($html)->toContain('data-plan-estimate>Up to 25 units — upgrade to Growth Plan<')
         ->and(substr_count($html, 'price-card--over'))->toBe(1)
         ->and(substr_count($html, 'data-plan-badge>Recommended'))->toBe(1)
         ->and($html)->toContain('data-plan-name="Growth Plan" data-max-units=""');
 });
 
-test('a plan within its limit already names the next plan for the slider to use', function () {
-    expect(renderPricingCardsAt(15))->toContain('data-max-units="25" data-next-plan="Growth Plan"');
-});
+function applyGrowthPerUnitPricing(): void
+{
+    SubscriptionPlan::whereSlug('growth')->firstOrFail()->forceFill([
+        'monthly_price_npr' => 7500,
+        'yearly_price_npr' => 75000,
+        'included_units' => 25,
+        'extra_unit_monthly_price_npr' => 75,
+        'extra_unit_yearly_price_npr' => 750,
+    ])->save();
+}
 
-test('the portfolio plan keeps its database price up to 25 units and adds 1 percent of the base per unit above', function (int $units, string $monthly, string $yearly, string $perUnit) {
+test('the per-unit plan keeps its base price up to the included units and adds the extra unit rate above', function (int $units, string $monthly, string $yearly, string $perUnit) {
+    applyGrowthPerUnitPricing();
+
     $html = renderPricingCardsAt($units);
 
     expect($html)->toContain('data-monthly="'.$monthly.'" data-yearly="'.$yearly.'"')
         ->and($html)->toContain('data-plan-estimate>~Rs. '.$perUnit.' / unit<');
 })->with([
-    '25 units' => [25, 'Rs. 4,500', 'Rs. 45,000', '180'],
-    '26 units' => [26, 'Rs. 4,545', 'Rs. 45,450', '175'],
-    '200 units' => [200, 'Rs. 12,375', 'Rs. 123,750', '62'],
+    '25 units' => [25, 'Rs. 7,500', 'Rs. 75,000', '300'],
+    '26 units' => [26, 'Rs. 7,575', 'Rs. 75,750', '291'],
+    '200 units' => [200, 'Rs. 20,625', 'Rs. 206,250', '103'],
 ]);
 
-test('the portfolio extension line is hidden up to 25 units and shown above', function () {
+test('the per-unit extension line is hidden up to the included units and shown above', function () {
+    applyGrowthPerUnitPricing();
+
     expect(renderPricingCardsAt(25))->toContain('data-plan-extended hidden>')
         ->and(renderPricingCardsAt(26))->not->toContain('data-plan-extended hidden>')
-        ->and(renderPricingCardsAt(26))->toContain('Estimated for 26 units · base Rs. 4,500');
+        ->and(renderPricingCardsAt(26))->toContain('Estimated for 26 units · base Rs. 7,500');
+});
+
+test('a per-unit plan card names its included units and extra unit rates', function () {
+    applyGrowthPerUnitPricing();
+
+    $html = renderPricingCardsAt(15);
+
+    expect($html)->toContain('25 units included, then Rs. 75 per extra unit per month')
+        ->and($html)->toContain('data-yearly="25 units included, then Rs. 750 per extra unit per year"')
+        ->and($html)->toContain('No unit limit, 25 included')
+        ->and($html)->not->toContain('Units: Unlimited');
+});
+
+test('a changed extra unit rate is shown on the next pricing request', function () {
+    applyGrowthPerUnitPricing();
+
+    $this->get('/pricing')->assertSee('then Rs. 75 per extra unit per month');
+
+    SubscriptionPlan::whereSlug('growth')->firstOrFail()->forceFill(['extra_unit_monthly_price_npr' => 80])->save();
+
+    $this->get('/pricing')->assertSee('then Rs. 80 per extra unit per month');
+});
+
+test('a limited plan names the first plan that covers the entered units as its upgrade', function () {
+    SubscriptionPlan::create([
+        'name' => 'Middle Plan',
+        'slug' => 'middle',
+        'description' => 'For medium portfolios.',
+        'monthly_price_npr' => 2500,
+        'yearly_price_npr' => 25000,
+        'max_properties' => 2,
+        'max_units' => 28,
+        'max_managers' => 1,
+        'max_storage_mb' => 1000,
+        'features' => ['Rent tracking'],
+        'is_featured' => false,
+        'is_active' => true,
+        'sort_order' => 2,
+    ]);
+
+    SubscriptionPlan::whereSlug('growth')->firstOrFail()->forceFill(['sort_order' => 3])->save();
+
+    $html = renderPricingCardsAt(30);
+
+    expect($html)->toContain('data-plan-estimate>Up to 25 units — upgrade to Growth Plan<')
+        ->and($html)->toContain('data-plan-estimate>Up to 28 units — upgrade to Growth Plan<');
+});
+
+test('an empty support phone setting hides the phone link on the contact and about pages', function () {
+    SystemSetting::setValue('support_email', 'help@example.test');
+    SystemSetting::setValue('support_phone', '');
+
+    foreach (['/contact', '/about'] as $url) {
+        $this->get($url)
+            ->assertOk()
+            ->assertSee('help@example.test')
+            ->assertDontSee('tel:');
+    }
+});
+
+test('the pricing comparison table shows a per-unit plan with no unit limit and its included units', function () {
+    applyGrowthPerUnitPricing();
+
+    $this->get('/pricing')->assertOk()->assertSee('No unit limit, 25 included');
 });
