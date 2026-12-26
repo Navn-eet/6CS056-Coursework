@@ -1,0 +1,70 @@
+<?php
+
+namespace App\Models;
+
+use Database\Factories\SubscriptionPlanFactory;
+use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Carbon;
+
+/**
+ * A subscription plan shown on the public site, priced in NPR with optional
+ * Stripe price identifiers. A null limit means the limit is unlimited.
+ *
+ * @property int $id
+ * @property string $name
+ * @property string $slug
+ * @property string|null $description
+ * @property int $monthly_price_npr
+ * @property int $yearly_price_npr
+ * @property string|null $stripe_monthly_price_id
+ * @property string|null $stripe_yearly_price_id
+ * @property int|null $max_properties
+ * @property int|null $max_units
+ * @property int|null $max_managers
+ * @property int $max_storage_mb
+ * @property array<mixed> $features
+ * @property bool $is_featured
+ * @property bool $is_active
+ * @property int $sort_order
+ * @property Carbon|null $created_at
+ * @property Carbon|null $updated_at
+ */
+#[Fillable(['name', 'slug', 'description', 'monthly_price_npr', 'yearly_price_npr', 'stripe_monthly_price_id', 'stripe_yearly_price_id', 'max_properties', 'max_units', 'max_managers', 'max_storage_mb', 'features', 'is_featured', 'is_active', 'sort_order'])]
+class SubscriptionPlan extends Model
+{
+    /** @use HasFactory<SubscriptionPlanFactory> */
+    use HasFactory;
+
+    /**
+     * Get the attributes that should be cast.
+     *
+     * @return array<string, string>
+     */
+    protected function casts(): array
+    {
+        return [
+            'features' => 'array',
+            'is_featured' => 'boolean',
+            'is_active' => 'boolean',
+        ];
+    }
+
+    /**
+     * Limit the query to plans that are active.
+     */
+    public function scopeActive(Builder $query): void
+    {
+        $query->where('is_active', true);
+    }
+
+    /**
+     * Order the query by sort order, then by id.
+     */
+    public function scopeOrdered(Builder $query): void
+    {
+        $query->orderBy('sort_order')->orderBy('id');
+    }
+}
