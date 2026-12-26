@@ -11,6 +11,6 @@ class DatabaseSeeder extends Seeder
      */
     public function run(): void
     {
-        // Module seeders are registered here as features are added.
+        $this->call(PublicSiteSeeder::class);
     }
 }
