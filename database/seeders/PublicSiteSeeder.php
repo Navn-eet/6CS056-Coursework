@@ -8,44 +8,54 @@ use App\Models\SubscriptionPlan;
 use App\Models\SystemSetting;
 use App\Support\SafeCache;
 use Illuminate\Database\Seeder;
-use Illuminate\Support\Arr;
+use Illuminate\Support\Facades\DB;
 
 class PublicSiteSeeder extends Seeder
 {
     /**
-     * Seed the public site reference data. Each row is matched on a stable
-     * natural key with firstOrCreate, so repeated runs create no duplicates and
-     * keep any value an administrator has edited since the first run.
+     * Seed the public site reference data. Each table is seeded only when it is
+     * empty, so a re-run never recreates rows an administrator has deleted or
+     * renamed, and never overwrites edited values. Each table is seeded inside
+     * its own transaction, so a partial failure cannot leave it half-seeded.
      */
     public function run(): void
     {
-        foreach ($this->plans() as $plan) {
-            SubscriptionPlan::firstOrCreate(['slug' => $plan['slug']], Arr::except($plan, ['slug']));
+        if (! SubscriptionPlan::query()->exists()) {
+            DB::transaction(function (): void {
+                foreach ($this->plans() as $plan) {
+                    SubscriptionPlan::create($plan);
+                }
+            });
         }
 
-        foreach ($this->faqs() as $faq) {
-            Faq::firstOrCreate(
-                ['category' => $faq['category'], 'question' => $faq['question']],
-                Arr::except($faq, ['category', 'question']),
-            );
+        if (! Faq::query()->exists()) {
+            DB::transaction(function (): void {
+                foreach ($this->faqs() as $faq) {
+                    Faq::create($faq);
+                }
+            });
         }
 
-        foreach ($this->announcements() as $announcement) {
-            Announcement::firstOrCreate(
-                ['title' => $announcement['title'], 'audience' => $announcement['audience']],
-                Arr::except($announcement, ['title', 'audience']),
-            );
+        if (! Announcement::query()->exists()) {
+            DB::transaction(function (): void {
+                foreach ($this->announcements() as $announcement) {
+                    Announcement::create($announcement);
+                }
+            });
         }
 
-        foreach ($this->settings() as $key => $setting) {
-            $record = SystemSetting::firstOrCreate(
-                ['key' => $key],
-                ['value' => $setting['value'], 'group' => $setting['group']],
-            );
+        if (! SystemSetting::query()->exists()) {
+            DB::transaction(function (): void {
+                foreach ($this->settings() as $key => $setting) {
+                    SystemSetting::create([
+                        'key' => $key,
+                        'value' => $setting['value'],
+                        'group' => $setting['group'],
+                    ]);
 
-            if ($record->wasRecentlyCreated) {
-                SafeCache::forget("system_setting:{$key}");
-            }
+                    SafeCache::forget("system_setting:{$key}");
+                }
+            });
         }
     }
 
@@ -100,8 +110,13 @@ class PublicSiteSeeder extends Seeder
                 'max_properties' => null,
                 'max_units' => null,
                 'max_managers' => null,
+                'included_units' => 25,
+                'extra_unit_monthly_price_npr' => 75,
+                'extra_unit_yearly_price_npr' => 750,
+                'stripe_extra_unit_monthly_price_id' => null,
+                'stripe_extra_unit_yearly_price_id' => null,
                 'max_storage_mb' => 10000,
-                'features' => ['Unlimited properties', 'Unlimited units', 'Unlimited property managers'],
+                'features' => ['Unlimited properties', 'No unit limit, 25 included', 'Unlimited property managers'],
                 'is_featured' => false,
                 'is_active' => true,
                 'sort_order' => 3,
@@ -263,7 +278,7 @@ class PublicSiteSeeder extends Seeder
         return [
             'platform_name' => ['value' => 'NRN Connect', 'group' => 'general'],
             'support_email' => ['value' => 'support@nrnconnect.example', 'group' => 'general'],
-            'support_phone' => ['value' => '+977-01-5550100', 'group' => 'general'],
+            'support_phone' => ['value' => '', 'group' => 'general'],
             'default_currency' => ['value' => 'NPR', 'group' => 'general'],
             'date_format' => ['value' => 'Y-m-d', 'group' => 'general'],
             'max_upload_mb' => ['value' => '5', 'group' => 'general'],

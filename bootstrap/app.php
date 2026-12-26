@@ -18,4 +18,12 @@ return Application::configure(basePath: dirname(__DIR__))
         $exceptions->shouldRenderJsonWhen(
             fn (Request $request) => $request->is('api/*') || $request->expectsJson(),
         );
+    })
+    // env() returns nothing inside withMiddleware because .env is not loaded yet, so the
+    // trusted proxy list is read here, after boot. Skipped when cached: config:cache boots
+    // the app and bakes the value in.
+    ->booted(function (Application $app): void {
+        if (! $app->configurationIsCached()) {
+            config(['trustedproxy.proxies' => env('TRUSTED_PROXIES') ?: null]);
+        }
     })->create();

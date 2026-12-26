@@ -29,9 +29,13 @@ function supportTicketAttributes(): array
 test('the public data migrations roll back and migrate again cleanly', function () {
     $tables = ['subscription_plans', 'faqs', 'announcements', 'support_tickets', 'system_settings'];
 
-    foreach ($tables as $table) {
-        expect(Schema::hasTable($table))->toBeTrue();
-    }
+    $columns = [
+        'included_units',
+        'extra_unit_monthly_price_npr',
+        'extra_unit_yearly_price_npr',
+        'stripe_extra_unit_monthly_price_id',
+        'stripe_extra_unit_yearly_price_id',
+    ];
 
     $paths = [
         'database/migrations/2026_12_26_000001_create_subscription_plans_table.php',
@@ -39,7 +43,19 @@ test('the public data migrations roll back and migrate again cleanly', function 
         'database/migrations/2026_12_26_000003_create_announcements_table.php',
         'database/migrations/2026_12_26_000004_create_support_tickets_table.php',
         'database/migrations/2026_12_26_000005_create_system_settings_table.php',
+        'database/migrations/2026_12_26_000006_add_per_unit_pricing_to_subscription_plans.php',
     ];
+
+    expect(Artisan::call('migrate:fresh', ['--path' => [
+        'database/migrations/0001_01_01_000000_create_users_table.php',
+        'database/migrations/0001_01_01_000001_create_cache_table.php',
+        'database/migrations/0001_01_01_000002_create_jobs_table.php',
+        ...$paths,
+    ]]))->toBe(0);
+
+    foreach ($tables as $table) {
+        expect(Schema::hasTable($table))->toBeTrue();
+    }
 
     expect(Artisan::call('migrate:rollback', ['--path' => $paths]))->toBe(0);
 
@@ -52,6 +68,10 @@ test('the public data migrations roll back and migrate again cleanly', function 
 
     foreach ($tables as $table) {
         expect(Schema::hasTable($table))->toBeTrue();
+    }
+
+    foreach ($columns as $column) {
+        expect(Schema::hasColumn('subscription_plans', $column))->toBeTrue();
     }
 });
 

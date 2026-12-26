@@ -23,9 +23,10 @@ class SystemSetting extends Model
 {
     /**
      * Read a setting value. The key is trimmed and lower-cased before lookup and caching,
-     * so every spelling of a key reads the same row and cache entry. A missing key returns
-     * the caller's default, applied after the cache lookup so that a missing key never caches
-     * a caller-specific default.
+     * so case and surrounding-whitespace variants of a key share one cache entry. The database
+     * collation may also match accented spellings to the same row, but those are cached under
+     * their own key, which setValue() does not clear. A missing key returns the caller's default,
+     * applied after the cache lookup so that a missing key never caches a caller-specific default.
      */
     public static function getValue(string $key, mixed $default = null): mixed
     {

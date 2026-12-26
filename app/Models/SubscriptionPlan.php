@@ -25,6 +25,11 @@ use Illuminate\Support\Carbon;
  * @property int|null $max_properties
  * @property int|null $max_units
  * @property int|null $max_managers
+ * @property int|null $included_units
+ * @property int|null $extra_unit_monthly_price_npr
+ * @property int|null $extra_unit_yearly_price_npr
+ * @property string|null $stripe_extra_unit_monthly_price_id
+ * @property string|null $stripe_extra_unit_yearly_price_id
  * @property int $max_storage_mb
  * @property array<mixed> $features
  * @property bool $is_featured
@@ -33,7 +38,7 @@ use Illuminate\Support\Carbon;
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
  */
-#[Fillable(['name', 'slug', 'description', 'monthly_price_npr', 'yearly_price_npr', 'stripe_monthly_price_id', 'stripe_yearly_price_id', 'max_properties', 'max_units', 'max_managers', 'max_storage_mb', 'features', 'is_featured', 'is_active', 'sort_order'])]
+#[Fillable(['name', 'slug', 'description', 'monthly_price_npr', 'yearly_price_npr', 'stripe_monthly_price_id', 'stripe_yearly_price_id', 'max_properties', 'max_units', 'max_managers', 'included_units', 'extra_unit_monthly_price_npr', 'extra_unit_yearly_price_npr', 'stripe_extra_unit_monthly_price_id', 'stripe_extra_unit_yearly_price_id', 'max_storage_mb', 'features', 'is_featured', 'is_active', 'sort_order'])]
 class SubscriptionPlan extends Model
 {
     /** @use HasFactory<SubscriptionPlanFactory> */
@@ -61,6 +66,9 @@ class SubscriptionPlan extends Model
             'features' => 'array',
             'is_featured' => 'boolean',
             'is_active' => 'boolean',
+            'included_units' => 'integer',
+            'extra_unit_monthly_price_npr' => 'integer',
+            'extra_unit_yearly_price_npr' => 'integer',
         ];
     }
 
