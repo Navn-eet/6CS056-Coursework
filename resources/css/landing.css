@@ -98,6 +98,10 @@ html.dark {
       justify-content: space-between;
       pointer-events: none;
 }
+/* Subpages: the header edges follow the 1280px page content; the landing page keeps the design offsets */
+.site-header.site-header--page {
+      padding-inline: max(var(--g), calc((100% - 1280px) / 2));
+}
 .header-left-wrap {
       position: relative;
       pointer-events: auto;
@@ -760,8 +764,8 @@ html.dark #features .v5-embed {
       color: color-mix(in oklab, var(--v5-ink) 50%, transparent);
 }
 .v5-new-btn {
-      display: inline-flex; align-items: center; gap: 4px; height: 40px; padding: 0 24px; border-radius: 9999px;
-      background: var(--v5-inv-bg); color: var(--v5-inv-ink); font-size: 14px; font-weight: 500;
+      display: inline-flex; align-items: center; gap: 4px; height: 40px; border-radius: 9999px;
+      font-size: 14px; font-weight: 500; text-align: center; cursor: pointer;
 }
 .v5-grid-12 { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 24px; align-items: stretch;
 }

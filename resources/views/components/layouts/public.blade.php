@@ -109,7 +109,7 @@
     </a>
 
     <!-- Fixed Header -->
-    <header class="site-header" id="site-header">
+    <header class="site-header{{ $landing ? '' : ' site-header--page' }}" id="site-header">
         <div class="header-left-wrap">
             <div class="header-pill header-pill--left">
                 <a href="{{ route('home') }}" class="brand-logo" aria-label="NRN Connect home">

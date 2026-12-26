@@ -1011,6 +1011,27 @@ test('the hero text sits at the design side offsets', function () {
         ->and($hero[0] ?? '')->not->toContain('1280px');
 });
 
+test('subpage headers keep the 1280px cap that matches their content while the home header does not', function () {
+    $css = file_get_contents(resource_path('css/landing.css'));
+
+    preg_match('/^\.site-header\.site-header--page\s*\{[^}]*\}/m', $css, $capped);
+
+    expect($capped[0] ?? '')->toContain('padding-inline: max(var(--g), calc((100% - 1280px) / 2));')
+        ->and($this->get('/')->assertOk()->getContent())->toContain('<header class="site-header" id="site-header">')
+        ->and($this->get('/about')->assertOk()->getContent())->toContain('<header class="site-header site-header--page" id="site-header">')
+        ->and($this->get('/pricing')->assertOk()->getContent())->toContain('<header class="site-header site-header--page" id="site-header">');
+});
+
+test('the decorative new property sample stays unfilled and unpadded like the preview buttons', function () {
+    $css = file_get_contents(resource_path('css/landing.css'));
+
+    preg_match('/^\.v5-new-btn\s*\{[^}]*\}/m', $css, $sample);
+
+    expect($sample[0] ?? '')->toContain('text-align: center;')
+        ->and($sample[0] ?? '')->toContain('cursor: pointer;')
+        ->and($sample[0] ?? '')->not->toMatch('/\b(background|padding|color|border)\s*:/');
+});
+
 test('the header uses the design side offsets without a width cap and keeps the gutter on small screens', function () {
     $css = file_get_contents(resource_path('css/landing.css'));
 
