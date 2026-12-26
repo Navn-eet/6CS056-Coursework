@@ -14,7 +14,7 @@ const BILLING_MODES = ['monthly', 'yearly'];
 const SEARCH_DEBOUNCE_MS = 250;
 const CONTACT_DRAFT_KEY = 'contact-enquiry';
 const COMPACT_HEADER_OFFSET = 40;
-const PORTFOLIO_BASE_UNITS = 100;
+const PORTFOLIO_BASE_UNITS = 25;
 
 export function initPublic() {
     initHeader();
@@ -139,7 +139,7 @@ function initBilling() {
 
 /** Up to PORTFOLIO_BASE_UNITS the DB price applies; each unit above adds 1% of the period price. */
 function portfolioPrice(base, units) {
-    return units <= PORTFOLIO_BASE_UNITS ? base : base + (units - PORTFOLIO_BASE_UNITS) * Math.round(base / 100);
+    return units <= PORTFOLIO_BASE_UNITS ? base : base + Math.round((units - PORTFOLIO_BASE_UNITS) * (base / 100));
 }
 
 function initUnitSlider() {
@@ -178,12 +178,15 @@ function initUnitSlider() {
             // Only the unlimited plan (Portfolio) extends past its base units; limited plans keep the DB price.
             const unlimited = !plan.dataset.maxUnits;
             const shown = unlimited ? portfolioPrice(base, units) : base;
+            const over = units > limitOf(plan);
             const estimate = plan.querySelector('[data-plan-estimate]');
 
+            plan.classList.toggle('price-card--over', over);
+
             if (estimate) {
-                estimate.textContent = units <= limitOf(plan)
-                    ? `~Rs. ${Math.round((yearly ? shown / 12 : shown) / units).toLocaleString('en-US')} / unit`
-                    : `Covers up to ${plan.dataset.maxUnits} units`;
+                estimate.textContent = over
+                    ? `Up to ${plan.dataset.maxUnits} units${plan.dataset.nextPlan ? ` — upgrade to ${plan.dataset.nextPlan}` : ''}`
+                    : `~Rs. ${Math.round((yearly ? shown / 12 : shown) / units).toLocaleString('en-US')} / unit`;
             }
 
             if (unlimited) {

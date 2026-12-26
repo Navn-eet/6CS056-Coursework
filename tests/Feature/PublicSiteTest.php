@@ -6,6 +6,7 @@ use App\Models\SubscriptionPlan;
 use App\Models\SupportTicket;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Blade;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Hash;
 
@@ -609,4 +610,76 @@ test('the FAQ page sets a meta description and a canonical URL', function () {
 
     expect($html)->toContain('<meta name="description" content="')
         ->and($html)->toContain('<link rel="canonical" href="'.route('public.faqs').'">');
+});
+
+function renderPricingCardsAt(int $units): string
+{
+    $plans = SubscriptionPlan::query()->where('is_active', true)->orderBy('sort_order')->get();
+
+    return view('public.partials.pricing-cards', ['plans' => $plans, 'initialUnits' => $units])->render();
+}
+
+test('the application layout loads no third-party fonts', function () {
+    $html = Blade::render('<x-layouts.app>Content</x-layouts.app>');
+
+    expect($html)->not->toContain('fonts.googleapis.com')
+        ->and($html)->not->toContain('fonts.gstatic.com');
+});
+
+test('the pricing slider runs from 1 to 200 units in steps of 1 and starts at 15', function () {
+    $this->get('/pricing')
+        ->assertOk()
+        ->assertSee('min="1" max="200" step="1" value="15"', false);
+});
+
+test('the pricing page lists each limit once and leaves out feature lines that repeat a limit', function () {
+    SubscriptionPlan::where('slug', 'starter')->update(['features' => ['Up to five units', 'Rent tracking']]);
+
+    $html = renderPricingCardsAt(15);
+
+    expect(substr_count($html, 'Units: 25'))->toBe(1)
+        ->and($html)->not->toContain('Up to five units')
+        ->and($html)->toContain('Rent tracking');
+});
+
+test('at the default 15 units the smallest covering plan is the only recommended one', function () {
+    $html = renderPricingCardsAt(15);
+
+    expect(substr_count($html, 'data-plan-badge>Recommended'))->toBe(1)
+        ->and(substr_count($html, 'data-plan-badge hidden>Recommended'))->toBe(1)
+        ->and($html)->not->toContain('price-card price-card--over')
+        ->and($html)->toContain('data-plan-estimate>~Rs. 100 / unit')
+        ->and($html)->toContain('data-plan-estimate>~Rs. 300 / unit');
+});
+
+test('a limited plan below the unit count is muted and points to the next plan', function () {
+    $html = renderPricingCardsAt(26);
+
+    expect($html)->toContain('class="price-card price-card--over" data-plan data-plan-name="Starter Plan"')
+        ->and($html)->toContain('data-next-plan="Growth Plan"')
+        ->and($html)->toContain('data-plan-estimate>Up to 25 units — upgrade to Growth Plan<')
+        ->and(substr_count($html, 'price-card--over'))->toBe(1)
+        ->and(substr_count($html, 'data-plan-badge>Recommended'))->toBe(1)
+        ->and($html)->toContain('data-plan-name="Growth Plan" data-max-units=""');
+});
+
+test('a plan within its limit already names the next plan for the slider to use', function () {
+    expect(renderPricingCardsAt(15))->toContain('data-max-units="25" data-next-plan="Growth Plan"');
+});
+
+test('the portfolio plan keeps its database price up to 25 units and adds 1 percent of the base per unit above', function (int $units, string $monthly, string $yearly, string $perUnit) {
+    $html = renderPricingCardsAt($units);
+
+    expect($html)->toContain('data-monthly="'.$monthly.'" data-yearly="'.$yearly.'"')
+        ->and($html)->toContain('data-plan-estimate>~Rs. '.$perUnit.' / unit<');
+})->with([
+    '25 units' => [25, 'Rs. 4,500', 'Rs. 45,000', '180'],
+    '26 units' => [26, 'Rs. 4,545', 'Rs. 45,450', '175'],
+    '200 units' => [200, 'Rs. 12,375', 'Rs. 123,750', '62'],
+]);
+
+test('the portfolio extension line is hidden up to 25 units and shown above', function () {
+    expect(renderPricingCardsAt(25))->toContain('data-plan-extended hidden>')
+        ->and(renderPricingCardsAt(26))->not->toContain('data-plan-extended hidden>')
+        ->and(renderPricingCardsAt(26))->toContain('Estimated for 26 units · base Rs. 4,500');
 });

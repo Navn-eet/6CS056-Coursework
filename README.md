@@ -1,33 +1,96 @@
 # NRN Connect: Remote Property Management System
 
+A web application for non-resident Nepali property owners to manage properties, tenancies, rent and maintenance from abroad.
+
+![PHP](https://img.shields.io/badge/PHP-8.4%2B-777BB4?style=for-the-badge&logo=php&logoColor=white)
+![Laravel](https://img.shields.io/badge/Laravel-13-FF2D20?style=for-the-badge&logo=laravel&logoColor=white)
+![MySQL](https://img.shields.io/badge/MySQL-8.4-4479A1?style=for-the-badge&logo=mysql&logoColor=white)
+![Redis](https://img.shields.io/badge/Redis-optional-DC382D?style=for-the-badge&logo=redis&logoColor=white)
+![Tailwind CSS](https://img.shields.io/badge/Tailwind%20CSS-4-06B6D4?style=for-the-badge&logo=tailwindcss&logoColor=white)
+![Vite](https://img.shields.io/badge/Vite-8-646CFF?style=for-the-badge&logo=vite&logoColor=white)
+![JavaScript](https://img.shields.io/badge/JavaScript-vanilla-F7DF1E?style=for-the-badge&logo=javascript&logoColor=black)
+![Three.js](https://img.shields.io/badge/Three.js-0.169-000000?style=for-the-badge&logo=threedotjs&logoColor=white)
+![GSAP](https://img.shields.io/badge/GSAP-3-88CE02?style=for-the-badge&logo=greensock&logoColor=white)
+![Pest](https://img.shields.io/badge/Pest-5-F26B3D?style=for-the-badge)
+![Stripe](https://img.shields.io/badge/Stripe-planned-635BFF?style=for-the-badge&logo=stripe&logoColor=white)
+![OpenStreetMap](https://img.shields.io/badge/OpenStreetMap-planned-7EBC6F?style=for-the-badge&logo=openstreetmap&logoColor=white)
+![WhatsApp](https://img.shields.io/badge/WhatsApp-planned-25D366?style=for-the-badge&logo=whatsapp&logoColor=white)
+
+## Overview
+
 NRN Connect is a web application for non-resident Nepali property owners who manage
-their properties from abroad. It supports multiple user roles, property and tenancy
+their properties from abroad. It is designed to support multiple user roles, property and tenancy
 records, rent tracking, maintenance requests and document handling.
 
 This repository is the coursework submission for **6CS056 Advanced Full Stack Development**.
+The public website is built; the property management features are planned.
+
+## Features
+
+| Area | Highlights | Status |
+|---|---|---|
+| Public website | Home, features, pricing with monthly/yearly and unit slider, FAQs with search, contact form, announcements, legal pages, sitemap, light and dark mode | Built |
+| Accounts and roles | Registration, login, Google sign-in, email verification, password reset, invitations, identity verification, audit log | Planned |
+| Super Administrator portal | Users, verifications, plans, support tickets, content and SEO management, exports | Planned |
+| Properties | Standalone houses or multi-unit buildings with floors, units, common areas, photos, optional managers with per-property permissions | Planned |
+| Tenancies | Tenant invitations, tenancies for a whole property or a unit, rental agreements and renewal requests | Planned |
+| Rent and finances | Rent schedule, payment instructions (bank/QR), proof upload, verification, partial payments, outstanding balance, receipts, expenses, reports | Planned |
+| Operations | Maintenance requests, inspections with photos and location, private document vault, messages, notifications, reminders | Planned |
+| Billing and integrations | Owner subscriptions, email, WhatsApp, maps, address search, weather | Planned |
+
+Tenant rent is paid outside the platform; the platform records and verifies payment proof.
+Card billing applies only to owner subscriptions.
 
 ## Supported Roles
 
 | Role | Description |
 |------|-------------|
-| Guest Visitor | Browses the public website and available property information without signing in. |
+| Guest Visitor | Browses the public website, pricing and FAQs, and contacts the team. |
 | Property Owner | Owns one or more properties and oversees tenancies, rent and maintenance. |
 | Property Manager | Optional delegate acting for an owner on day-to-day property operations. |
 | Tenant | Occupies a property or unit, views obligations and submits payment evidence. |
 | Super Administrator | Manages platform accounts, configuration and oversight. |
 
-## Architecture and Technology Stack
+## Technology Stack
 
-- **Backend:** PHP 8.4.1 or newer (developed on PHP 8.5), Laravel 13 (MVC architecture), Eloquent ORM,
-  form requests, policies, middleware, events, queues and the task scheduler.
-- **Database:** MySQL 8.4. The test suite uses a separate database, `nrn_connect_test`.
-- **Caching:** Redis through the `predis/predis` client, with a file-store fallback so the
-  application keeps working when Redis is unavailable. Rate limiting uses the file store
-  and does not depend on Redis.
-- **Frontend:** Blade templates and reusable components, Tailwind CSS v4 built with Vite,
-  and vanilla JavaScript using the Fetch API.
-- **Browser APIs:** Local and session storage for theme and sidebar preferences.
-- **Testing and quality:** Pest 5 for automated tests and Laravel Pint for code style.
+| Layer | Technology | Status |
+|---|---|---|
+| Backend | ![PHP](https://img.shields.io/badge/PHP-8.4%2B-777BB4?style=flat-square&logo=php&logoColor=white) ![Laravel](https://img.shields.io/badge/Laravel-13-FF2D20?style=flat-square&logo=laravel&logoColor=white) Eloquent ORM, form requests | Built |
+| Database | ![MySQL](https://img.shields.io/badge/MySQL-8.4-4479A1?style=flat-square&logo=mysql&logoColor=white) | Built |
+| Caching | ![Redis](https://img.shields.io/badge/Redis-optional-DC382D?style=flat-square&logo=redis&logoColor=white) through `predis/predis`, with a file-store fallback | Built |
+| Frontend | Blade components, ![Tailwind CSS](https://img.shields.io/badge/Tailwind%20CSS-4-06B6D4?style=flat-square&logo=tailwindcss&logoColor=white) ![Vite](https://img.shields.io/badge/Vite-8-646CFF?style=flat-square&logo=vite&logoColor=white), ![JavaScript](https://img.shields.io/badge/JavaScript-vanilla-F7DF1E?style=flat-square&logo=javascript&logoColor=black) with Fetch | Built |
+| 3D and motion | ![Three.js](https://img.shields.io/badge/Three.js-0.169-000000?style=flat-square&logo=threedotjs&logoColor=white) ![GSAP](https://img.shields.io/badge/GSAP-3-88CE02?style=flat-square&logo=greensock&logoColor=white), Lenis smooth scrolling, Rapier physics (`@dimforge/rapier3d-compat`) | Built |
+| Typography | Self-hosted Fontsource font packages | Built |
+| Testing and quality | ![Pest](https://img.shields.io/badge/Pest-5-F26B3D?style=flat-square) for automated tests, Laravel Pint for code style | Built |
+| Authentication and subscriptions | Laravel Passport (API tokens), Socialite (Google sign-in), Cashier (subscriptions) | Planned |
+| Background work | Queues and the task scheduler | Planned |
+| API reference | OpenAPI 3.1 with Scalar reference | Planned |
+
+## External Services and Browser APIs
+
+### External Services
+
+| Service | Used for | Status |
+|---|---|---|
+| Stripe (via Laravel Cashier) | Owner subscription billing and billing portal; never tenant rent | Planned |
+| Google OAuth | Sign-in | Planned |
+| Resend | Verification, password reset, invitations, rent and agreement reminders | Planned |
+| Meta WhatsApp Cloud API | Optional opt-in rent and maintenance notices | Planned |
+| OpenStreetMap with Leaflet | Property maps and location picking, with attribution | Planned |
+| Nominatim | Address search and geocoding, cached, at most 1 request per second | Planned |
+| Open-Meteo | Weather on property pages, cached | Planned |
+
+An outage of any optional service never blocks core property management.
+
+### Browser APIs
+
+| API | Used for | Status |
+|---|---|---|
+| Local Storage, Session Storage | Theme and layout preferences, non-sensitive form drafts | Built |
+| Fetch | FAQ search, contact form, legal tabs | Built |
+| Geolocation | Inspection location, property location | Planned |
+| Camera (`getUserMedia`) | Maintenance and inspection photos | Planned |
+| File API | Proofs, agreements, documents, photos | Planned |
 
 ## Project Structure
 
@@ -76,7 +139,6 @@ database/
     └── PublicSiteSeeder.php            # Public website content (plans, FAQs, announcements)
 public/
 ├── images/                             # Landing page images (WebP)
-├── build/                              # Compiled Vite assets (generated by npm run build)
 ├── favicon.ico                         # Site icon
 ├── index.php                           # Web entry point
 ├── robots.txt                          # Crawler rules
@@ -227,5 +289,3 @@ connection resolves to another database.
 ## Academic Context
 
 This project is submitted as coursework for 6CS056 Advanced Full Stack Development.
-The requirements, design guidelines and assessment criteria are set out in the module
-brief and the coursework documentation.

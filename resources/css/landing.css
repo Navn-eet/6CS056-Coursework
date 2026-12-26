@@ -105,13 +105,15 @@ html.dark {
 .header-pill {
       height: calc(64 * var(--u));
       border-radius: calc(16 * var(--u));
-      background: var(--pill);
-      backdrop-filter: blur(14px);
-      -webkit-backdrop-filter: blur(14px);
-      border: 1px solid var(--card-border);
+      background: #FFFFFF;
+      border: 1px solid #E5E7EB;
       pointer-events: auto;
       display: flex;
       align-items: center;
+}
+html.dark .header-pill {
+      background: #181A1E;
+      border: 1px solid #2C2F36;
 }
 .header-pill--left {
       width: calc(760 * var(--u));
@@ -285,7 +287,8 @@ html.dark .try-chip:hover {
 }
 /* ========== SECTION 1: HERO ========== */
 .hero {
-      --hero-canvas-top: 0px;
+      /* Starts the keychain below the floating nav so the ring is not hidden behind it */
+      --hero-canvas-top: clamp(72px, 7.5vh, 88px);
       --hero-canvas-h: clamp(320px, 46vh, 480px);
       --hero-gap: clamp(24px, 3.5vh, 48px);
       position: relative;
@@ -1735,32 +1738,6 @@ html.dark .view-all-btn {
       background: #ffffff;
       color: #111418;
 }
-.features-drawer {
-      display: none;
-      margin-top: calc(40 * var(--u));
-      padding-top: calc(36 * var(--u));
-      border-top: 1px solid var(--card-border);
-      grid-template-columns: repeat(3, 1fr);
-      gap: calc(24 * var(--u));
-}
-.features-drawer.open {
-      display: grid;
-}
-.drawer-item {
-      padding: calc(18 * var(--u)) 0;
-      border-bottom: 1px solid var(--card-border);
-}
-.drawer-item-title {
-      font-size: calc(18 * var(--u));
-      font-weight: 500;
-      color: var(--ink);
-      margin-bottom: calc(6 * var(--u));
-}
-.drawer-item-desc {
-      font-size: calc(14.5 * var(--u));
-      line-height: 1.45;
-      color: var(--muted);
-}
 /* ========== FAQ CONTACT US CARD ========== */
 .contact-card {
       margin-top: calc(28 * var(--u));
@@ -1772,8 +1749,11 @@ html.dark .view-all-btn {
       display: flex;
       flex-direction: column;
       justify-content: space-between;
-      gap: calc(14 * var(--u));
+      gap: 16px;
       flex: 1;
+}
+.contact-card label {
+      margin-bottom: 6px;
 }
 html.dark .contact-card {
       background: #141821;
@@ -1794,13 +1774,13 @@ html.dark .contact-card {
 .contact-row {
       display: grid;
       grid-template-columns: 1fr 1fr;
-      gap: calc(12 * var(--u));
+      gap: 16px;
 }
 .contact-input,
     .contact-select,
     .contact-textarea {
       width: 100%;
-      padding: calc(12 * var(--u)) calc(14 * var(--u));
+      padding: 10px 16px;
       border-radius: calc(12 * var(--u));
       border: 1px solid var(--card-border);
       background: var(--surface-soft);
@@ -1820,6 +1800,7 @@ html.dark .contact-card {
       resize: vertical;
 }
 .contact-submit {
+      margin-top: 8px;
       height: calc(48 * var(--u));
       border-radius: calc(12 * var(--u));
       background: #16191f;
@@ -1960,6 +1941,29 @@ html.dark .price-card--featured {
       background: #ffffff;
       color: #111418;
 }
+/* Over-capacity plan (units above its max_units): slightly muted, text colours keep >= 4.5:1 contrast */
+.price-card.price-card--over {
+      background-color: var(--surface-soft);
+      color: var(--muted);
+}
+html.dark .price-card.price-card--over {
+      background-color: #1d222e;
+      color: var(--muted);
+}
+.price-card--featured.price-card--over {
+      background-color: #1b1f27;
+      color: #ffffff;
+}
+/* The dark-theme featured card is light, so its muted state stays light and keeps dark text */
+html.dark .price-card--featured.price-card--over {
+      background-color: #e2e8f0;
+      color: #111418;
+}
+/* The faded opacity would drop these below 4.5:1 on the muted card */
+.price-card--over .price-index,
+.price-card--over .price-period {
+      opacity: 1;
+}
 .price-head-row {
       display: flex;
       align-items: center;
@@ -2098,11 +2102,12 @@ html.dark .price-card--featured .price-btn:hover {
       border-top: 1px solid var(--card-border);
 }
 .faq-item {
+      padding: 16px 0;
       border-bottom: 1px solid var(--card-border);
 }
 .faq-q {
       width: 100%;
-      padding: calc(28 * var(--u)) 0;
+      padding: 0;
       display: flex;
       align-items: center;
       justify-content: space-between;
@@ -2150,7 +2155,7 @@ html.dark .faq-item[data-open="true"] .faq-num {
 }
 .faq-a {
       display: none;
-      padding: 0 0 calc(26 * var(--u)) calc(32 * var(--u));
+      padding: 8px 0 4px calc(32 * var(--u));
       font-size: calc(17 * var(--u));
       line-height: 1.55;
       color: var(--muted);
@@ -2558,7 +2563,6 @@ html.dark .footer-bottom {
         font-size: 15px;
   }
   .features-stage,
-      .features-drawer.open,
       .pricing-grid,
       .faq-grid,
       .footer-cols,
@@ -2606,7 +2610,7 @@ html.dark .footer-bottom {
       .contact-textarea,
       .contact-submit {
         font-size: 14px;
-        padding: 10px 12px;
+        padding: 10px 16px;
   }
   .footer-wrap {
         padding: 24px 0 32px;

@@ -27,20 +27,6 @@ gsap.registerPlugin(ScrollTrigger);
 (function () {
   const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   const isAutomated = Boolean(navigator.webdriver);
-  // View all features drawer toggle
-  const viewAllBtn = document.getElementById('view-all-features-btn');
-  const featuresDrawer = document.getElementById('features-drawer');
-  if (viewAllBtn && featuresDrawer) {
-    viewAllBtn.addEventListener('click', () => {
-      const isOpen = featuresDrawer.classList.toggle('open');
-      viewAllBtn.setAttribute('aria-expanded', String(isOpen));
-      featuresDrawer.setAttribute('aria-hidden', String(!isOpen));
-      const spans = viewAllBtn.querySelectorAll('span');
-      if (spans[0]) spans[0].textContent = isOpen ? 'Hide extra features' : 'View all features';
-      if (spans[1]) spans[1].textContent = isOpen ? '−' : '+';
-    });
-  }
-
   // MacBook Pro live V5 dashboard scaling & 6-feature interactive animation
   const macScreen = document.getElementById('macbook-screen');
   const macIframe = document.getElementById('macbook-iframe');
@@ -438,6 +424,12 @@ async function initKeychain() {
   const camera = new THREE.PerspectiveCamera(35, 1, 0.1, 500);
   cameraRig.add(camera);
 
+  // Keychain extents at rest (world units): ring top about 3.74, key bottom about 0.5, sideways swing about 0.8 either side.
+  const restBox = new THREE.Box3(new THREE.Vector3(-0.8, 0.5, -0.4), new THREE.Vector3(0.8, 3.74, 0.4));
+  const restCenter = restBox.getCenter(new THREE.Vector3());
+  const restSize = restBox.getSize(new THREE.Vector3());
+  const FIT_MARGIN = 1.08;
+
   function resizeRenderer() {
     const w = canvas.clientWidth;
     const h = canvas.clientHeight;
@@ -445,12 +437,12 @@ async function initKeychain() {
     renderer.setSize(w, h, false);
     const aspect = w / h;
     camera.aspect = aspect;
-    // Camera aimed at the middle of the whole keychain (ring top near y 3.74, key bottom near y 0.5) so neither end is cropped.
-    if (aspect >= 0.9) {
-      camera.position.set(0, 2.1, -4.4);
-    } else {
-      camera.position.set(0, 2.1, -2);
-    }
+    // Centre on the whole keychain and back off just far enough that its height and width both fit, plus margin.
+    const tanHalfFov = Math.tan((camera.fov * Math.PI) / 360);
+    const distH = (restSize.y / 2) * FIT_MARGIN / tanHalfFov;
+    const distW = (restSize.x / 2) * FIT_MARGIN / (tanHalfFov * aspect);
+    const dist = Math.max(distH, distW);
+    camera.position.set(restCenter.x, restCenter.y, restCenter.z + dist - cameraRig.position.z);
     camera.updateProjectionMatrix();
   }
   resizeRenderer();

@@ -414,10 +414,10 @@
         <p class="band-sub">
           Replace scattered notebooks and phone messages with one place for every property, unit and tenant.
         </p>
-        <button type="button" class="view-all-btn" id="view-all-features-btn" aria-expanded="false" aria-controls="features-drawer">
+        <a href="{{ route('public.features') }}" class="view-all-btn">
           <span>View all features</span>
           <span aria-hidden="true">+</span>
-        </button>
+        </a>
       </div>
     </div>
 
@@ -502,38 +502,6 @@
       </div>
     </div>
 
-    <div class="features-drawer" id="features-drawer" aria-hidden="true">
-      <div class="drawer-cell">
-        <span class="drawer-num">07 · Tenants</span>
-        <h3 class="drawer-title">Tenant Records</h3>
-        <p class="drawer-desc">Keep tenant contact details, agreement dates and deposit records in one file per unit.</p>
-      </div>
-      <div class="drawer-cell">
-        <span class="drawer-num">08 · Inspections</span>
-        <h3 class="drawer-title">Move-In / Move-Out Checks</h3>
-        <p class="drawer-desc">Room-by-room checklists with photos, kept with each tenant agreement.</p>
-      </div>
-      <div class="drawer-cell">
-        <span class="drawer-num">09 · Accounting</span>
-        <h3 class="drawer-title">Income &amp; Expense Ledger</h3>
-        <p class="drawer-desc">Record rent income and property expenses in Rs. and prepare a statement for each owner.</p>
-      </div>
-      <div class="drawer-cell">
-        <span class="drawer-num">10 · Communications</span>
-        <h3 class="drawer-title">Building Notices</h3>
-        <p class="drawer-desc">Post building notices and lease reminders for tenants from one shared place.</p>
-      </div>
-      <div class="drawer-cell">
-        <span class="drawer-num">11 · Documents</span>
-        <h3 class="drawer-title">Documents and Agreements</h3>
-        <p class="drawer-desc">Store agreements, receipts and inspection files against each property and unit.</p>
-      </div>
-      <div class="drawer-cell">
-        <span class="drawer-num">12 · Enquiries</span>
-        <h3 class="drawer-title">Enquiries and Support</h3>
-        <p class="drawer-desc">Owners and tenants can send enquiries through the website, and staff can track each one.</p>
-      </div>
-    </div>
   </section>
 
   <!-- Section 5: Pricing -->
