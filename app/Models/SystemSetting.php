@@ -22,11 +22,15 @@ use Illuminate\Support\Carbon;
 class SystemSetting extends Model
 {
     /**
-     * Read a setting value. A missing key returns the caller's default, applied after
-     * the cache lookup so that a missing key never caches a caller-specific default.
+     * Read a setting value. The key is trimmed and lower-cased before lookup and caching,
+     * so every spelling of a key reads the same row and cache entry. A missing key returns
+     * the caller's default, applied after the cache lookup so that a missing key never caches
+     * a caller-specific default.
      */
     public static function getValue(string $key, mixed $default = null): mixed
     {
+        $key = strtolower(trim($key));
+
         $payload = SafeCache::remember("system_setting:{$key}", 600, function () use ($key): array {
             $setting = static::query()->where('key', $key)->first();
 
@@ -41,13 +45,23 @@ class SystemSetting extends Model
     }
 
     /**
-     * Create or update a setting and clear its cached value.
+     * Create or update a setting and clear its cached value. The key is trimmed and lower-cased
+     * first, the same canonical form getValue() reads. A null $group leaves an existing row's
+     * group unchanged; a new row takes the column default 'general'.
      */
-    public static function setValue(string $key, ?string $value, string $group = 'general'): void
+    public static function setValue(string $key, ?string $value, ?string $group = null): void
     {
+        $key = strtolower(trim($key));
+
+        $values = ['value' => $value];
+
+        if ($group !== null) {
+            $values['group'] = $group;
+        }
+
         static::query()->updateOrCreate(
             ['key' => $key],
-            ['value' => $value, 'group' => $group],
+            $values,
         );
 
         SafeCache::forget("system_setting:{$key}");

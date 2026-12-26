@@ -21,6 +21,7 @@ return new class extends Migration
             $table->timestamps();
 
             $table->index(['category', 'is_active', 'sort_order']);
+            $table->unique(['category', 'question']);
         });
     }
 

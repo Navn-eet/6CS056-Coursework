@@ -33,17 +33,22 @@ test('the public data migrations roll back and migrate again cleanly', function 
         expect(Schema::hasTable($table))->toBeTrue();
     }
 
-    $step = DB::table('migrations')->where('migration', '>=', '2026_12_26_000001')->count();
+    $paths = [
+        'database/migrations/2026_12_26_000001_create_subscription_plans_table.php',
+        'database/migrations/2026_12_26_000002_create_faqs_table.php',
+        'database/migrations/2026_12_26_000003_create_announcements_table.php',
+        'database/migrations/2026_12_26_000004_create_support_tickets_table.php',
+        'database/migrations/2026_12_26_000005_create_system_settings_table.php',
+    ];
 
-    expect($step)->toBeGreaterThanOrEqual(5)
-        ->and(Artisan::call('migrate:rollback', ['--step' => $step]))->toBe(0);
+    expect(Artisan::call('migrate:rollback', ['--path' => $paths]))->toBe(0);
 
     foreach ($tables as $table) {
         expect(Schema::hasTable($table))->toBeFalse();
     }
 
     expect(Schema::hasTable('users'))->toBeTrue()
-        ->and(Artisan::call('migrate'))->toBe(0);
+        ->and(Artisan::call('migrate', ['--path' => $paths]))->toBe(0);
 
     foreach ($tables as $table) {
         expect(Schema::hasTable($table))->toBeTrue();
@@ -218,4 +223,54 @@ test('getValue applies the default after lookup and caches the miss', function (
     SystemSetting::setValue('missing', 'v');
 
     expect(SystemSetting::getValue('missing', 'Z'))->toBe('v');
+});
+
+test('setValue replaces the cached value and keeps one row for every spelling of a key', function () {
+    SafeCache::forget('system_setting:platform_name');
+    SafeCache::forget('system_setting:PLATFORM_NAME');
+
+    SystemSetting::setValue('platform_name', 'Old');
+
+    expect(SystemSetting::getValue('PLATFORM_NAME'))->toBe('Old');
+
+    SystemSetting::setValue('platform_name', 'New');
+
+    expect(SystemSetting::getValue('PLATFORM_NAME'))->toBe('New')
+        ->and(SystemSetting::getValue(' Platform_Name '))->toBe('New')
+        ->and(DB::table('system_settings')->where('key', 'platform_name')->count())->toBe(1);
+});
+
+test('setValue replaces a cached miss', function () {
+    SafeCache::forget('system_setting:support_hours');
+    SafeCache::forget('system_setting:SUPPORT_HOURS');
+
+    expect(SystemSetting::getValue('SUPPORT_HOURS', 'x'))->toBe('x');
+
+    SystemSetting::setValue('support_hours', '9-5');
+
+    expect(SystemSetting::getValue('SUPPORT_HOURS', 'x'))->toBe('9-5');
+});
+
+test('setValue keeps an existing group and gives a new key the general group', function () {
+    SystemSetting::setValue('currency_label', 'NPR', 'billing');
+    SystemSetting::setValue('currency_label', 'Rs.');
+
+    expect(DB::table('system_settings')->where('key', 'currency_label')->value('group'))->toBe('billing')
+        ->and(DB::table('system_settings')->where('key', 'currency_label')->value('value'))->toBe('Rs.');
+
+    SystemSetting::setValue('new_setting_key', 'v');
+
+    expect(DB::table('system_settings')->where('key', 'new_setting_key')->value('group'))->toBe('general');
+});
+
+test('duplicate FAQ and announcement rows violate their unique constraints', function () {
+    Faq::factory()->create(['category' => 'rent', 'question' => 'Duplicate question']);
+
+    expect(fn () => Faq::factory()->create(['category' => 'rent', 'question' => 'Duplicate question']))
+        ->toThrow(UniqueConstraintViolationException::class);
+
+    Announcement::factory()->create(['title' => 'Duplicate notice', 'audience' => 'tenant']);
+
+    expect(fn () => Announcement::factory()->create(['title' => 'Duplicate notice', 'audience' => 'tenant']))
+        ->toThrow(UniqueConstraintViolationException::class);
 });

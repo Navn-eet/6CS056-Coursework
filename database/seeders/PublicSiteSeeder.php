@@ -263,7 +263,7 @@ class PublicSiteSeeder extends Seeder
         return [
             'platform_name' => ['value' => 'NRN Connect', 'group' => 'general'],
             'support_email' => ['value' => 'support@nrnconnect.example', 'group' => 'general'],
-            'support_phone' => ['value' => '+977-1-5550100', 'group' => 'general'],
+            'support_phone' => ['value' => '+977-01-5550100', 'group' => 'general'],
             'default_currency' => ['value' => 'NPR', 'group' => 'general'],
             'date_format' => ['value' => 'Y-m-d', 'group' => 'general'],
             'max_upload_mb' => ['value' => '5', 'group' => 'general'],

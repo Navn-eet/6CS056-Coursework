@@ -24,6 +24,7 @@ return new class extends Migration
             $table->timestamps();
 
             $table->index(['audience', 'is_active', 'published_at']);
+            $table->unique(['title', 'audience']);
         });
     }
 
