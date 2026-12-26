@@ -895,7 +895,12 @@ test('the header menu is a native details disclosure with no focus fallback or s
     foreach (publicSiteUrls() as $url) {
         $html = $this->get($url)->assertOk()->getContent();
 
-        expect($html)->not->toContain('role="menu"', 'role="menuitem"', 'focus-within', 'aria-controls="nav-menu"')
+        // One needle per negated assertion: with several, `not` only fails when all of them are present.
+        expect($html)->not->toContain('role="menu"')
+            ->and($html)->not->toContain('role="menuitem"')
+            ->and($html)->not->toContain('aria-controls="nav-menu"')
+            ->and($html)->not->toContain('.header-left-wrap:focus-within #nav-menu')
+            ->and($html)->not->toMatch('/<noscript><style>[^<]*header-left-wrap/')
             ->and($html)->toMatch('/<details class="more-menu" id="more-menu">\s*<summary class="more-btn"[^>]*aria-label="[^"]+"[^>]*>.*?<\/summary>\s*<div class="nav-menu" id="nav-menu">/s')
             ->and(substr_count($html, 'id="nav-menu"'))->toBe(1);
 
@@ -918,6 +923,25 @@ test('the hero scene falls back to the main thread on a fresh canvas when the wo
     expect($js)->toContain('worker.terminate()', 'canvas.cloneNode(false)', 'canvas.replaceWith(fresh)')
         ->and($js)->toMatch('/worker\.onerror = [^\n]*fallBack/')
         ->and($js)->toMatch("/data\.type === 'error'[^\n]*fallBack/");
+});
+
+test('a synchronous worker start failure takes the same fallback, once', function () {
+    $js = file_get_contents(resource_path('js/landing.js'));
+
+    expect($js)->toMatch('/try \{\s*worker = new Worker\(.*?transferControlToOffscreen\(\);.*?type: \'init\'.*?\} catch \(err\) \{\s*fallBack\(err\);/s')
+        ->and($js)->toMatch('/if \(fellBack\) return;\s*fellBack = true;/')
+        ->and($js)->toContain('if (worker) worker.terminate();');
+});
+
+test('the hero scene stops collecting updates when the main thread scene fails too', function () {
+    $js = file_get_contents(resource_path('js/landing.js'));
+
+    expect($js)->toMatch('/startOnMainThread\(\)\.catch\(err => \{\s*stopScene\(\);/')
+        ->and($js)->toMatch('/function stopScene\(\) \{\s*listeners\.abort\(\);\s*observers\.forEach\(observer => observer\.disconnect\(\)\);\s*handle = \(\) => \{\};\s*pending\.length = 0;/')
+        ->and($js)->toContain('{ passive: true, signal }')
+        ->and($js)->toContain("window.addEventListener('resize', sendSize, { signal })")
+        ->and($js)->toContain("document.addEventListener('visibilitychange', sendVisibility, { signal })")
+        ->and(substr_count($js, 'observers.push('))->toBe(3);
 });
 
 test('the hero scene is the same under automation and starts with the camera on the model', function () {

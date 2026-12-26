@@ -390,8 +390,9 @@ gsap.registerPlugin(ScrollTrigger);
 })();
 
 // Keychain scene: runs in a module worker on an OffscreenCanvas where supported, else on the
-// main thread (see hero-worker.js). The worker is built before the canvas is transferred. If it
-// then fails to load or to start, the scene runs on the main thread on a fresh canvas.
+// main thread (see hero-worker.js). The worker is built before the canvas is transferred. If
+// building it, the transfer, the init message, loading or starting fails, the scene runs on the
+// main thread on a fresh canvas. If that fails too, the page stops feeding the scene.
 const heroCanvas = document.getElementById('hero-canvas');
 
 async function startKeychain() {
@@ -406,49 +407,49 @@ async function startKeychain() {
     reducedMotion: window.matchMedia('(prefers-reduced-motion: reduce)').matches
   });
 
-  let worker = null;
-  if (heroCanvas.transferControlToOffscreen && typeof Worker !== 'undefined') {
-    try {
-      worker = new Worker(new URL('./hero-worker.js', import.meta.url), { type: 'module' });
-    } catch (_) {
-      worker = null;
-    }
-  }
-
   // Messages that arrive before the scene exists are held and replayed once it is built.
   const pending = [];
   let handle = msg => pending.push(msg);
+  // Everything that feeds the scene, so that it can all be removed if no scene can be built.
+  const listeners = new AbortController();
+  const { signal } = listeners;
+  const observers = [];
 
   window.addEventListener('pointermove', e => {
     const rect = canvas.getBoundingClientRect();
     const inside = e.clientY >= rect.top && e.clientY <= rect.bottom && rect.width > 0 && rect.height > 0;
     handle({ type: 'pointer', inside, x: e.clientX - rect.left, y: e.clientY - rect.top, w: rect.width, h: rect.height });
-  }, { passive: true });
+  }, { passive: true, signal });
 
-  new MutationObserver(() => {
+  const themeObserver = new MutationObserver(() => {
     handle({ type: 'theme', isDark: document.documentElement.classList.contains('dark') });
-  }).observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
+  });
+  themeObserver.observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
+  observers.push(themeObserver);
 
   const sendSize = () => handle({ type: 'resize', width: canvas.clientWidth, height: canvas.clientHeight });
   let sizeObserver = null;
   if (typeof ResizeObserver !== 'undefined') {
     sizeObserver = new ResizeObserver(sendSize);
     sizeObserver.observe(canvas);
+    observers.push(sizeObserver);
   } else {
-    window.addEventListener('resize', sendSize);
+    window.addEventListener('resize', sendSize, { signal });
   }
 
   let inView = true;
   const sendVisibility = () => handle({ type: 'visibility', visible: inView && !document.hidden });
   if ('IntersectionObserver' in window) {
-    new IntersectionObserver(entries => {
+    const viewObserver = new IntersectionObserver(entries => {
       inView = entries[0].isIntersecting;
       sendVisibility();
-    }).observe(document.getElementById('top'));
+    });
+    viewObserver.observe(document.getElementById('top'));
+    observers.push(viewObserver);
   } else {
     sendVisibility();
   }
-  document.addEventListener('visibilitychange', sendVisibility);
+  document.addEventListener('visibilitychange', sendVisibility, { signal });
 
   async function startOnMainThread() {
     const { createScene } = await import('./hero-worker.js');
@@ -467,32 +468,49 @@ async function startKeychain() {
     sendVisibility();
   }
 
-  if (!worker) {
-    await startOnMainThread();
+  function stopScene() {
+    listeners.abort();
+    observers.forEach(observer => observer.disconnect());
+    handle = () => {};
+    pending.length = 0;
+  }
+
+  const runOnMainThread = () => startOnMainThread().catch(err => {
+    stopScene();
+    console.warn('Keychain scene unavailable.', err);
+  });
+
+  if (!heroCanvas.transferControlToOffscreen || typeof Worker === 'undefined') {
+    await runOnMainThread();
     return;
   }
 
+  let worker = null;
+  let fellBack = false;
   function fallBack(reason) {
-    if (!worker) return;
+    if (fellBack) return;
+    fellBack = true;
     console.warn('Keychain worker unavailable, drawing on the main thread.', reason);
-    worker.terminate();
-    worker = null;
+    if (worker) worker.terminate();
     handle = msg => pending.push(msg);
     const fresh = canvas.cloneNode(false);
     canvas.replaceWith(fresh);
     sizeObserver?.unobserve(canvas);
     canvas = fresh;
     sizeObserver?.observe(canvas);
-    startOnMainThread().catch(err => {
-      console.warn('Keychain scene unavailable.', err);
-    });
+    runOnMainThread();
   }
 
-  worker.onmessage = ({ data }) => { if (data.type === 'error') fallBack(data.message); };
-  worker.onerror = event => { event.preventDefault(); fallBack(event.message || 'load error'); };
-  const offscreen = canvas.transferControlToOffscreen();
-  worker.postMessage({ type: 'init', canvas: offscreen, ...initState() }, [offscreen]);
-  handle = msg => worker.postMessage(msg);
+  try {
+    worker = new Worker(new URL('./hero-worker.js', import.meta.url), { type: 'module' });
+    worker.onmessage = ({ data }) => { if (data.type === 'error') fallBack(data.message); };
+    worker.onerror = event => { event.preventDefault(); fallBack(event.message || 'load error'); };
+    const offscreen = canvas.transferControlToOffscreen();
+    worker.postMessage({ type: 'init', canvas: offscreen, ...initState() }, [offscreen]);
+    handle = msg => worker.postMessage(msg);
+  } catch (err) {
+    fallBack(err);
+  }
 }
 
 // Module scripts run after parsing, so the scene starts as soon as the canvas exists.
