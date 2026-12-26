@@ -9,6 +9,8 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
+use InvalidArgumentException;
 
 /**
  * A subscription plan shown on the public site, priced in NPR with optional
@@ -49,7 +51,14 @@ class SubscriptionPlan extends Model
 
     protected static function booted(): void
     {
-        $forgetPublicCache = static fn () => SafeCache::forget(self::PUBLIC_CACHE_KEY);
+        static::saving(static function (self $plan): void {
+            $set = count(array_filter([$plan->included_units, $plan->extra_unit_monthly_price_npr, $plan->extra_unit_yearly_price_npr], static fn ($value): bool => $value !== null));
+            if ($set !== 0 && ($set !== 3 || $plan->max_units !== null)) {
+                throw new InvalidArgumentException('Per-unit pricing needs the included units and both extra unit rates, on a plan without a unit limit.');
+            }
+        });
+
+        $forgetPublicCache = static fn () => DB::afterCommit(static fn () => SafeCache::forget(self::PUBLIC_CACHE_KEY));
 
         static::saved($forgetPublicCache);
         static::deleted($forgetPublicCache);

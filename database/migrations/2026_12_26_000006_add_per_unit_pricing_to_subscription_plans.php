@@ -24,11 +24,21 @@ return new class extends Migration
 
         DB::table('subscription_plans')
             ->where('slug', 'portfolio')
+            ->whereNull('max_units')
             ->update([
                 'included_units' => 25,
                 'extra_unit_monthly_price_npr' => 75,
                 'extra_unit_yearly_price_npr' => 750,
             ]);
+
+        DB::statement('ALTER TABLE subscription_plans ADD CONSTRAINT subscription_plans_per_unit_check CHECK ((included_units IS NULL AND extra_unit_monthly_price_npr IS NULL AND extra_unit_yearly_price_npr IS NULL) OR (included_units IS NOT NULL AND extra_unit_monthly_price_npr IS NOT NULL AND extra_unit_yearly_price_npr IS NOT NULL AND max_units IS NULL))');
+
+        // The earlier seeder stored this placeholder; edited numbers are left alone.
+        DB::table('system_settings')
+            ->where('key', 'support_phone')
+            ->where('value', '+977-01-5550100')
+            ->update(['value' => '', 'updated_at' => now()]);
+        SafeCache::forget('system_setting:support_phone');
 
         SafeCache::forget(SubscriptionPlan::PUBLIC_CACHE_KEY);
     }
@@ -38,6 +48,8 @@ return new class extends Migration
      */
     public function down(): void
     {
+        DB::statement('ALTER TABLE subscription_plans DROP CONSTRAINT subscription_plans_per_unit_check');
+
         Schema::table('subscription_plans', function (Blueprint $table) {
             $table->dropColumn([
                 'included_units',

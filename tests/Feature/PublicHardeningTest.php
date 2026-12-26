@@ -4,9 +4,11 @@ use App\Models\Announcement;
 use App\Models\Faq;
 use App\Models\SubscriptionPlan;
 use App\Models\SupportTicket;
+use App\Models\SystemSetting;
 use App\Models\User;
 use Database\Seeders\PublicSiteSeeder;
 use Illuminate\Contracts\Http\Kernel;
+use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Testing\DatabaseMigrations;
 use Illuminate\Http\Middleware\TrustHosts;
 use Illuminate\Support\Facades\Artisan;
@@ -162,7 +164,8 @@ test('a plain HTML contact post with invalid UTF-8 redirects with errors and enc
     $response->assertRedirect();
     $response->assertSessionHasErrors('name');
 
-    expect(json_encode(session()->getOldInput()))->not->toBeFalse()
+    expect(session()->getOldInput('name'))->toBe(mb_scrub($invalid, 'UTF-8'))
+        ->and(request()->input('name'))->toBe(mb_scrub($invalid, 'UTF-8'))
         ->and(SupportTicket::count())->toBe(0);
 });
 
@@ -376,4 +379,156 @@ test('the privacy policy discloses the IP address and user agent kept by session
     $this->get('/legal/privacy')
         ->assertOk()
         ->assertSee('IP address and browser user agent');
+});
+
+test('the plan model rejects partial or conflicting per-unit pricing', function (array $overrides) {
+    expect(fn () => SubscriptionPlan::factory()->create(['max_units' => null, ...$overrides]))
+        ->toThrow(InvalidArgumentException::class);
+
+    expect(SubscriptionPlan::count())->toBe(0);
+})->with([
+    'included units only' => [['included_units' => 25]],
+    'extra unit prices without included units' => [['extra_unit_monthly_price_npr' => 75, 'extra_unit_yearly_price_npr' => 750]],
+    'all three per-unit fields with max_units' => [['max_units' => 30, 'included_units' => 25, 'extra_unit_monthly_price_npr' => 75, 'extra_unit_yearly_price_npr' => 750]],
+]);
+
+test('the plan model saves the full per-unit pricing set when max_units is null', function () {
+    SubscriptionPlan::factory()->create([
+        'max_units' => null,
+        'included_units' => 25,
+        'extra_unit_monthly_price_npr' => 75,
+        'extra_unit_yearly_price_npr' => 750,
+    ]);
+
+    expect(SubscriptionPlan::count())->toBe(1);
+});
+
+test('the database CHECK rejects partial or conflicting per-unit pricing', function (array $overrides) {
+    $id = SubscriptionPlan::factory()->create([
+        'max_units' => null,
+        'included_units' => null,
+        'extra_unit_monthly_price_npr' => null,
+        'extra_unit_yearly_price_npr' => null,
+    ])->id;
+
+    expect(fn () => DB::table('subscription_plans')->where('id', $id)->update($overrides))
+        ->toThrow(QueryException::class);
+})->with([
+    'included units only' => [['included_units' => 25]],
+    'extra unit prices without included units' => [['extra_unit_monthly_price_npr' => 75, 'extra_unit_yearly_price_npr' => 750]],
+    'all three per-unit fields with max_units' => [['max_units' => 30, 'included_units' => 25, 'extra_unit_monthly_price_npr' => 75, 'extra_unit_yearly_price_npr' => 750]],
+]);
+
+test('seeding restores a row that another writer inserted after the existence check', function (string $table, string $column, string $value) {
+    $this->seed(PublicSiteSeeder::class);
+
+    $row = (array) DB::table($table)->where($column, $value)->first();
+    unset($row['id']);
+
+    $count = DB::table($table)->count();
+
+    DB::table($table)->delete();
+
+    $done = false;
+
+    DB::listen(function ($query) use (&$done, $table, $row) {
+        if (! $done && str_contains($query->sql, 'exists') && str_contains($query->sql, $table)) {
+            $done = true;
+            DB::table($table)->insert($row);
+        }
+    });
+
+    $this->seed(PublicSiteSeeder::class);
+
+    expect($done)->toBeTrue()
+        ->and(DB::table($table)->count())->toBe($count)
+        ->and(DB::table($table)->where($column, $value)->count())->toBe(1);
+})->with([
+    'subscription plan' => ['subscription_plans', 'slug', 'starter'],
+    'faq' => ['faqs', 'question', 'What is NRN Connect?'],
+    'announcement' => ['announcements', 'title', 'Welcome to NRN Connect'],
+    'system setting' => ['system_settings', 'key', 'platform_name'],
+]);
+
+test('creating a plan inside a transaction clears the public plans cache after commit', function () {
+    DB::transaction(function () {
+        SubscriptionPlan::factory()->create();
+        Cache::put(SubscriptionPlan::PUBLIC_CACHE_KEY, ['stale'], 600);
+    });
+
+    expect(Cache::has(SubscriptionPlan::PUBLIC_CACHE_KEY))->toBeFalse();
+});
+
+test('creating an FAQ inside a transaction clears the public FAQ cache after commit', function () {
+    DB::transaction(function () {
+        Faq::factory()->create();
+        Cache::put(Faq::PUBLIC_CACHE_KEY, ['stale'], 600);
+    });
+
+    expect(Cache::has(Faq::PUBLIC_CACHE_KEY))->toBeFalse();
+});
+
+test('saving a setting inside a transaction clears its cached value after commit', function () {
+    DB::transaction(function () {
+        SystemSetting::setValue('support_email', 'a@example.test');
+        Cache::put('system_setting:support_email', ['found' => true, 'value' => 'stale'], 600);
+    });
+
+    expect(Cache::has('system_setting:support_email'))->toBeFalse();
+});
+
+test('seeding inside a transaction clears the cached platform name after commit', function () {
+    DB::transaction(function () {
+        $this->seed(PublicSiteSeeder::class);
+        Cache::put('system_setting:platform_name', ['found' => false, 'value' => null], 600);
+    });
+
+    expect(Cache::has('system_setting:platform_name'))->toBeFalse();
+});
+
+test('the per-unit migration re-run leaves an edited support phone unchanged', function (string $before, string $after) {
+    expect(Artisan::call('migrate:rollback', ['--path' => [HARDENING_PER_UNIT_MIGRATION]]))->toBe(0);
+
+    DB::table('system_settings')->insert([
+        'key' => 'support_phone',
+        'value' => $before,
+        'group' => 'general',
+        'created_at' => now(),
+        'updated_at' => now(),
+    ]);
+
+    expect(Artisan::call('migrate', ['--path' => [HARDENING_PER_UNIT_MIGRATION]]))->toBe(0);
+
+    expect(DB::table('system_settings')->where('key', 'support_phone')->value('value'))->toBe($after);
+})->with([
+    'placeholder is cleared' => ['+977-01-5550100', ''],
+    'edited number is kept' => ['+977-01-4000000', '+977-01-4000000'],
+]);
+
+test('a malformed JSON body returns 422 even when the query fields are valid', function () {
+    $query = http_build_query([
+        'name' => 'Test Owner',
+        'email' => 'owner@example.test',
+        'category' => 'general',
+        'subject' => 'Question about plans',
+        'message' => 'Which plan fits a single flat?',
+    ]);
+
+    $body = "{\"name\": \"\xB1\x31\"";
+
+    $this->call('POST', route('public.contact.store').'?'.$query, [], [], [], [
+        'CONTENT_TYPE' => 'application/json',
+        'HTTP_ACCEPT' => 'application/json',
+    ], $body)
+        ->assertStatus(422)
+        ->assertJsonValidationErrors('body');
+
+    expect(SupportTicket::count())->toBe(0);
+
+    $this->call('POST', route('public.contact.store').'?'.$query, [], [], [], [
+        'CONTENT_TYPE' => 'application/json',
+    ], $body)
+        ->assertStatus(422);
+
+    expect(SupportTicket::count())->toBe(0);
 });

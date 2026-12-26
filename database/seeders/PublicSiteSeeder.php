@@ -8,6 +8,7 @@ use App\Models\SubscriptionPlan;
 use App\Models\SystemSetting;
 use App\Support\SafeCache;
 use Illuminate\Database\Seeder;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
 
 class PublicSiteSeeder extends Seeder
@@ -17,13 +18,14 @@ class PublicSiteSeeder extends Seeder
      * empty, so a re-run never recreates rows an administrator has deleted or
      * renamed, and never overwrites edited values. Each table is seeded inside
      * its own transaction, so a partial failure cannot leave it half-seeded.
+     * Rows are created on their natural keys, so a concurrent run reuses rows the other run inserted.
      */
     public function run(): void
     {
         if (! SubscriptionPlan::query()->exists()) {
             DB::transaction(function (): void {
                 foreach ($this->plans() as $plan) {
-                    SubscriptionPlan::create($plan);
+                    SubscriptionPlan::createOrFirst(['slug' => $plan['slug']], Arr::except($plan, ['slug']));
                 }
             });
         }
@@ -31,7 +33,10 @@ class PublicSiteSeeder extends Seeder
         if (! Faq::query()->exists()) {
             DB::transaction(function (): void {
                 foreach ($this->faqs() as $faq) {
-                    Faq::create($faq);
+                    Faq::createOrFirst(
+                        ['category' => $faq['category'], 'question' => $faq['question']],
+                        Arr::except($faq, ['category', 'question']),
+                    );
                 }
             });
         }
@@ -39,7 +44,10 @@ class PublicSiteSeeder extends Seeder
         if (! Announcement::query()->exists()) {
             DB::transaction(function (): void {
                 foreach ($this->announcements() as $announcement) {
-                    Announcement::create($announcement);
+                    Announcement::createOrFirst(
+                        ['title' => $announcement['title'], 'audience' => $announcement['audience']],
+                        Arr::except($announcement, ['title', 'audience']),
+                    );
                 }
             });
         }
@@ -47,13 +55,12 @@ class PublicSiteSeeder extends Seeder
         if (! SystemSetting::query()->exists()) {
             DB::transaction(function (): void {
                 foreach ($this->settings() as $key => $setting) {
-                    SystemSetting::create([
-                        'key' => $key,
-                        'value' => $setting['value'],
-                        'group' => $setting['group'],
-                    ]);
+                    SystemSetting::createOrFirst(
+                        ['key' => $key],
+                        ['value' => $setting['value'], 'group' => $setting['group']],
+                    );
 
-                    SafeCache::forget("system_setting:{$key}");
+                    DB::afterCommit(static fn () => SafeCache::forget("system_setting:{$key}"));
                 }
             });
         }
