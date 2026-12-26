@@ -12,3 +12,14 @@
 .vscode/
 .DS_Store
 Thumbs.db
+.phpactor.json
+/.idea
+/.nova
+/.phpunit.cache
+/.zed
+/auth.json
+/public/fonts-manifest.dev.json
+/storage/pail
+_ide_helper.php
+Homestead.json
+Homestead.yaml
