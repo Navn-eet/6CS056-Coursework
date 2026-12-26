@@ -2,6 +2,12 @@
 @php
     $hasPlans = count($plans) > 0;
     $withHeading = $withHeading ?? false;
+    $initialUnits = 75;
+    $coversUnits = fn ($plan, $units) => $plan->max_units === null || $plan->max_units >= $units;
+    $recommendedPlan = $hasPlans
+        ? (collect($plans)->filter(fn ($plan) => $coversUnits($plan, $initialUnits))->sortBy(fn ($plan) => $plan->max_units ?? PHP_INT_MAX)->first()
+            ?? collect($plans)->sortByDesc(fn ($plan) => $plan->max_units ?? PHP_INT_MAX)->first())
+        : null;
 @endphp
 
 <div data-pricing>
@@ -32,25 +38,26 @@
         <div class="unit-slider-bar">
             <div class="unit-slider-label">
                 <span>Portfolio size</span>
-                <span class="unit-slider-val" data-unit-value>75 units</span>
+                <span class="unit-slider-val" data-unit-value>{{ $initialUnits }} units</span>
             </div>
-            <input type="range" class="unit-range" id="unit-range" data-unit-slider min="1" max="300" value="75" aria-label="Portfolio unit count">
+            <input type="range" class="unit-range" id="unit-range" data-unit-slider min="1" max="300" value="{{ $initialUnits }}" aria-label="Portfolio unit count">
             <span class="unit-rec-pill" data-unit-recommendation aria-live="polite"></span>
         </div>
 
         <div class="pricing-grid">
             @foreach ($plans as $plan)
-                <article class="price-card{{ $plan->is_featured ? ' price-card--featured' : '' }}" data-plan data-plan-name="{{ $plan->name }}" data-max-units="{{ $plan->max_units ?? '' }}">
+                <article class="price-card{{ $plan->is_featured ? ' price-card--featured' : '' }}" data-plan data-plan-name="{{ $plan->name }}" data-max-units="{{ $plan->max_units ?? '' }}" data-monthly-npr="{{ $plan->monthly_price_npr }}" data-yearly-npr="{{ $plan->yearly_price_npr }}">
                     <div>
                         <div class="price-head-row">
                             <span class="price-index">{{ str_pad($loop->iteration, 2, '0', STR_PAD_LEFT) }} · {{ $plan->name }}</span>
-                            <span class="price-badge" data-plan-badge @unless ($plan->is_featured) hidden @endunless>Recommended</span>
+                            <span class="price-badge" data-plan-badge @unless ($plan === $recommendedPlan) hidden @endunless>Recommended</span>
                         </div>
                         <h3 class="price-tier">{{ $plan->name }}</h3>
                         <p class="price-amount">
                             <span data-price data-monthly="Rs. {{ number_format($plan->monthly_price_npr) }}" data-yearly="Rs. {{ number_format($plan->yearly_price_npr) }}">Rs. {{ number_format($plan->monthly_price_npr) }}</span>
                             <span class="price-period" data-period data-monthly="/ mo" data-yearly="/ year">/ mo</span>
                         </p>
+                        <p class="price-desc tabular-nums" data-plan-estimate>{{ $coversUnits($plan, $initialUnits) ? '~Rs. '.number_format(round($plan->monthly_price_npr / $initialUnits)).' / unit' : 'Covers up to '.$plan->max_units.' units' }}</p>
                         @if ($plan->description)
                             <p class="price-desc">{{ $plan->description }}</p>
                         @endif

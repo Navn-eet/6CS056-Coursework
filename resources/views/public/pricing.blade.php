@@ -10,6 +10,7 @@
     </section>
 
     <section class="mx-auto w-full max-w-6xl px-6 pb-16 lg:px-10" aria-label="Subscription plans">
+        <h2 class="sr-only">Plans</h2>
         @include('public.partials.pricing-cards')
     </section>
 
@@ -53,15 +54,15 @@
                 <h2 id="billing-heading" class="font-display text-2xl font-semibold tracking-tight text-ink">How billing works</h2>
                 <ul class="mt-6 flex flex-col gap-4 text-sm leading-relaxed text-muted sm:text-base">
                     <li class="flex gap-4">
-                        <span aria-hidden="true" class="font-mono text-coral">01</span>
+                        <span aria-hidden="true" class="font-mono text-[#b33c0b] dark:text-coral">01</span>
                         <span>Use the Monthly and Yearly buttons to choose how often you are billed. The price on each plan updates to match your choice.</span>
                     </li>
                     <li class="flex gap-4">
-                        <span aria-hidden="true" class="font-mono text-coral">02</span>
+                        <span aria-hidden="true" class="font-mono text-[#b33c0b] dark:text-coral">02</span>
                         <span>Monthly plans are billed every month. Yearly plans are billed once every twelve months at the yearly price.</span>
                     </li>
                     <li class="flex gap-4">
-                        <span aria-hidden="true" class="font-mono text-coral">03</span>
+                        <span aria-hidden="true" class="font-mono text-[#b33c0b] dark:text-coral">03</span>
                         <span>Subscriptions renew at the end of each billing period, on the same plan and interval, until you change or end them.</span>
                     </li>
                 </ul>

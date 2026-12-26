@@ -23,11 +23,16 @@
     </div>
 
     <label for="contact-category" class="sr-only">Category</label>
-    <select class="contact-select" id="contact-category" name="category" required @error('category') aria-invalid="true" aria-describedby="contact-category-error" @enderror>
-        @foreach ($categories as $slug => $label)
-            <option value="{{ $slug }}" @selected((string) $slug === (string) old('category', $category ?? ''))>{{ $label }}</option>
-        @endforeach
-    </select>
+    <div class="relative">
+        <select class="contact-select pr-10" id="contact-category" name="category" required @error('category') aria-invalid="true" aria-describedby="contact-category-error" @enderror>
+            @foreach ($categories as $slug => $label)
+                <option value="{{ $slug }}" @selected((string) $slug === (string) old('category', $category ?? ''))>{{ $label }}</option>
+            @endforeach
+        </select>
+        <svg class="pointer-events-none absolute right-3.5 top-1/2 size-4 -translate-y-1/2 text-muted" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false">
+            <path d="m6 8 4 4 4-4" stroke-linecap="round" stroke-linejoin="round"></path>
+        </svg>
+    </div>
     @error('category')
         <p class="field-error" id="contact-category-error">{{ $message }}</p>
     @enderror

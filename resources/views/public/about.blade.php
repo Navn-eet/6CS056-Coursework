@@ -18,19 +18,19 @@
                 </p>
             </div>
             <ul class="grid gap-4 sm:grid-cols-2">
-                <li class="rounded-2xl border border-line bg-surface p-6">
+                <li class="rounded-xl border border-line bg-surface p-6">
                     <h3 class="font-display text-base font-semibold text-ink">Time zones and distance</h3>
                     <p class="mt-2 text-sm leading-relaxed text-muted">Problems at home are discovered late, after a phone call or a message has already gone back and forth.</p>
                 </li>
-                <li class="rounded-2xl border border-line bg-surface p-6">
+                <li class="rounded-xl border border-line bg-surface p-6">
                     <h3 class="font-display text-base font-semibold text-ink">Rent you cannot easily verify</h3>
                     <p class="mt-2 text-sm leading-relaxed text-muted">Payments are often confirmed only by a verbal report, which makes it hard to match rent received with rent due.</p>
                 </li>
-                <li class="rounded-2xl border border-line bg-surface p-6">
+                <li class="rounded-xl border border-line bg-surface p-6">
                     <h3 class="font-display text-base font-semibold text-ink">Scattered records</h3>
                     <p class="mt-2 text-sm leading-relaxed text-muted">Agreements, receipts and inspection notes live in folders, chat threads and paper files that are hard to find when they are needed.</p>
                 </li>
-                <li class="rounded-2xl border border-line bg-surface p-6">
+                <li class="rounded-xl border border-line bg-surface p-6">
                     <h3 class="font-display text-base font-semibold text-ink">Dependence on one person</h3>
                     <p class="mt-2 text-sm leading-relaxed text-muted">When a single manager holds all the knowledge, the owner has little visibility and little leverage if circumstances change.</p>
                 </li>
@@ -40,7 +40,7 @@
 
     <section class="mx-auto w-full max-w-6xl px-6 py-16 lg:px-10">
         <div class="grid gap-10 lg:grid-cols-2 lg:gap-16">
-            <div class="rounded-3xl border border-line bg-surface p-8">
+            <div class="rounded-xl border border-line bg-surface p-8">
                 <h2 class="font-display text-2xl font-semibold tracking-tight text-ink">Our mission</h2>
                 <p class="mt-4 text-sm leading-relaxed text-muted sm:text-base">
                     To give non-resident Nepali owners clear, current and trustworthy control over the property they own at home, so that distance is never a reason for missed rent, delayed repairs or lost paperwork.
@@ -50,19 +50,19 @@
                 <h2 class="font-display text-2xl font-semibold tracking-tight text-ink">Our objectives</h2>
                 <ul class="mt-6 flex flex-col gap-5 text-sm leading-relaxed text-muted sm:text-base">
                     <li class="flex gap-4">
-                        <span aria-hidden="true" class="font-mono text-coral">01</span>
+                        <span aria-hidden="true" class="font-mono text-[#b33c0b] dark:text-coral">01</span>
                         <span>Keep every property, unit, tenant and agreement in one organised record.</span>
                     </li>
                     <li class="flex gap-4">
-                        <span aria-hidden="true" class="font-mono text-coral">02</span>
+                        <span aria-hidden="true" class="font-mono text-[#b33c0b] dark:text-coral">02</span>
                         <span>Make rent and payment status visible, with a clear trail for each payment.</span>
                     </li>
                     <li class="flex gap-4">
-                        <span aria-hidden="true" class="font-mono text-coral">03</span>
+                        <span aria-hidden="true" class="font-mono text-[#b33c0b] dark:text-coral">03</span>
                         <span>Let owners and the managers they appoint work from the same up-to-date information.</span>
                     </li>
                     <li class="flex gap-4">
-                        <span aria-hidden="true" class="font-mono text-coral">04</span>
+                        <span aria-hidden="true" class="font-mono text-[#b33c0b] dark:text-coral">04</span>
                         <span>Keep documents, inspections and maintenance history easy to find when they matter.</span>
                     </li>
                 </ul>
@@ -72,7 +72,7 @@
 
     @if ($supportEmail || $supportPhone)
         <section class="mx-auto w-full max-w-6xl px-6 pb-24 pt-16 lg:px-10">
-            <div class="rounded-3xl border border-line bg-surface p-8 sm:p-10">
+            <div class="rounded-xl border border-line bg-surface p-8 sm:p-10">
                 <h2 class="font-display text-2xl font-semibold tracking-tight text-ink">Talk to our support team</h2>
                 <p class="mt-3 max-w-2xl text-sm leading-relaxed text-muted sm:text-base">
                     Reach us directly with questions about the platform or your account.

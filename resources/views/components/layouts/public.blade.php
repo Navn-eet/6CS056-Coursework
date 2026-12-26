@@ -120,17 +120,13 @@
         </div>
     </header>
 
-    <main id="main-content" tabindex="-1" class="w-full{{ $landing ? '' : ' pt-24' }}">
+    <main id="main-content" tabindex="-1" class="w-full{{ $landing ? '' : ' public-page pt-28 sm:pt-32' }}">
         {{ $slot }}
     </main>
 
     <footer class="footer-wrap" id="footer">
         <div class="footer-panel">
             <div class="footer-top-bar">
-                <span class="footer-status-pill">
-                    <span class="footer-status-dot" aria-hidden="true"></span>
-                    <span>Website online</span>
-                </span>
                 <span class="footer-meta-loc">Kathmandu · Lalitpur · Pokhara</span>
             </div>
 

@@ -30,7 +30,8 @@
       --surface-soft: #eef2f8;
       --toggle-bg: #e5ebf3;
       --accent: #ff5512;
-      --u: calc(100vw / 1536);
+      --u: clamp(0.72px, min(calc(100vw / 1720), calc(100vh / 960)), 0.92px);
+      --g: clamp(16px, 4vw, 64px);
 }
 html.dark {
       --ink: #f4f7fb;
@@ -87,8 +88,9 @@ html.dark {
 .site-header {
       position: fixed;
       top: calc(24 * var(--u));
-      left: calc(90 * var(--u));
-      right: calc(90 * var(--u));
+      left: 0;
+      right: 0;
+      padding-inline: max(var(--g), calc((100% - 1280px) / 2));
       z-index: 20;
       display: flex;
       align-items: flex-start;
@@ -183,25 +185,27 @@ html.dark {
 .nav-menu {
       position: absolute;
       top: calc(74 * var(--u));
-      left: 0;
+      right: 0;
+      left: auto;
       width: calc(280 * var(--u));
       padding: calc(12 * var(--u));
-      border-radius: calc(18 * var(--u));
-      background: var(--pill);
-      backdrop-filter: blur(18px);
-      -webkit-backdrop-filter: blur(18px);
-      border: 1px solid var(--card-border);
+      border-radius: 16px;
+      background: #FFFFFF;
+      border: 1px solid var(--nrn-line);
       box-shadow: 0 calc(20 * var(--u)) calc(44 * var(--u)) rgba(10, 14, 24, 0.18);
       display: none;
       flex-direction: column;
       gap: calc(4 * var(--u));
-      z-index: 25;
+      z-index: 60;
+}
+html.dark .nav-menu {
+      background: #181A1E;
 }
 .nav-menu.open {
       display: flex;
 }
 .nav-menu a {
-      padding: calc(10 * var(--u)) calc(14 * var(--u));
+      padding: 10px 14px;
       border-radius: calc(10 * var(--u));
       font-size: calc(16 * var(--u));
       font-weight: 500;
@@ -280,15 +284,15 @@ html.dark .try-chip:hover {
 }
 /* ========== SECTION 1: HERO ========== */
 .hero {
-      --u: min(calc(100vw / 1536), calc(1024px / 864));
       --hero-canvas-top: 0px;
-      --hero-canvas-h: calc(520 * var(--u));
+      --hero-canvas-h: clamp(260px, 38vh, 380px);
+      --hero-gap: clamp(24px, 3.5vh, 48px);
       position: relative;
       display: flex;
       flex-direction: column;
-      min-height: 560px;
-      min-height: min(100vh, 860px);
-      min-height: min(100svh, 860px);
+      height: auto;
+      min-height: 0;
+      justify-content: flex-start;
       overflow: hidden;
       background: linear-gradient(180deg, #dbe3ee 0%, #eef2f8 62%, #f4f7fb 100%);
 }
@@ -300,7 +304,7 @@ html.dark .hero {
       top: var(--hero-canvas-top);
       left: 0;
       width: 100%;
-      height: var(--hero-canvas-h);
+      height: clamp(260px, 38vh, 380px);
       pointer-events: none;
       z-index: 1;
 }
@@ -311,8 +315,8 @@ html.dark .hero {
       display: flex;
       align-items: flex-end;
       justify-content: space-between;
-      gap: calc(40 * var(--u));
-      padding: calc(var(--hero-canvas-top) + var(--hero-canvas-h)) calc(90 * var(--u)) calc(64 * var(--u));
+      gap: clamp(24px, 3.5vh, 48px);
+      padding: calc(var(--hero-canvas-top) + var(--hero-canvas-h) + var(--hero-gap)) calc(90 * var(--u)) clamp(40px, 6vh, 64px);
       pointer-events: none;
 }
 .hero-headline {
@@ -1250,7 +1254,7 @@ html.dark .dash-cal-footer-val {
 /* ========== SHARED SECTION SHELLS (FEATURES, PRICING, FAQ, FOOTER) ========== */
 .band {
       padding: calc(120 * var(--u)) calc(90 * var(--u));
-      max-width: calc(1536 * var(--u));
+      max-width: 1280px;
       margin: 0 auto;
 }
 .band-head {
@@ -2155,10 +2159,10 @@ html.dark .faq-item[data-open="true"] .faq-num {
 }
 /* ========== SECTION 7: ARCHITECTURAL FOOTER VAULT ========== */
 .footer-wrap {
-      padding: calc(40 * var(--u)) calc(68 * var(--u)) calc(48 * var(--u));
+      padding: calc(40 * var(--u)) 0 calc(48 * var(--u));
 }
 .footer-panel {
-      max-width: calc(1400 * var(--u));
+      width: min(1280px, 100% - 2 * var(--g));
       margin: 0 auto;
       background: #12151b;
       color: #ffffff;
@@ -2183,27 +2187,6 @@ html.dark .footer-panel {
 }
 html.dark .footer-top-bar {
       border-bottom-color: rgba(17, 20, 24, 0.12);
-}
-.footer-status-pill {
-      display: inline-flex;
-      align-items: center;
-      gap: calc(8 * var(--u));
-      padding: calc(7 * var(--u)) calc(14 * var(--u));
-      border-radius: 999px;
-      background: rgba(16, 185, 129, 0.14);
-      color: #34d399;
-      font-size: calc(13 * var(--u));
-      font-weight: 600;
-}
-html.dark .footer-status-pill {
-      background: rgba(16, 185, 129, 0.14);
-      color: #046c4e;
-}
-.footer-status-dot {
-      width: calc(7 * var(--u));
-      height: calc(7 * var(--u));
-      border-radius: 50%;
-      background: currentColor;
 }
 .footer-meta-loc {
       font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
@@ -2410,7 +2393,7 @@ html.dark .footer-bottom {
         top: 0;
         left: 0;
         right: 0;
-        padding: 0.75rem 1rem;
+        padding-block: 0.75rem;
   }
   .header-pill {
         height: 46px;
@@ -2456,15 +2439,13 @@ html.dark .footer-bottom {
   .hero {
         --u: calc(100vw / 390);
         --hero-canvas-top: 70px;
-        --hero-canvas-h: clamp(160px, 30vh, 240px);
         height: auto;
   }
   .hero-content {
         flex-direction: column;
         align-items: flex-start;
         justify-content: flex-end;
-        gap: 0;
-        padding: calc(var(--hero-canvas-top) + var(--hero-canvas-h)) 20px 32px;
+        padding: calc(var(--hero-canvas-top) + var(--hero-canvas-h) + var(--hero-gap)) 20px clamp(40px, 6vh, 64px);
   }
   .hero-headline {
         font-size: clamp(2.25rem, 15.2vw, 6.5rem);
@@ -2623,7 +2604,7 @@ html.dark .footer-bottom {
         padding: 10px 12px;
   }
   .footer-wrap {
-        padding: 24px 12px 32px;
+        padding: 24px 0 32px;
   }
   .footer-panel {
         border-radius: 24px;
@@ -2673,12 +2654,14 @@ html.dark .footer-bottom {
   }
   .nav-menu {
         top: 54px;
+        right: auto;
+        left: 0;
         width: 230px;
         padding: 8px;
-        border-radius: 14px;
+        border-radius: 16px;
   }
   .nav-menu a {
-        padding: 9px 12px;
+        padding: 10px 14px;
         font-size: 14px;
   }
   .footer-bottom {

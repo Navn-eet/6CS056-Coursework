@@ -130,16 +130,18 @@ function initUnitSlider() {
     const output = scope.querySelector('[data-unit-value]');
     const recommendation = scope.querySelector('[data-unit-recommendation]');
     const plans = Array.from(scope.querySelectorAll('[data-plan]'));
+    // An unlimited plan (empty limit) never runs out of units.
+    const limitOf = (plan) => (plan.dataset.maxUnits ? Number(plan.dataset.maxUnits) : Infinity);
 
     const update = () => {
         const units = Number(slider.value);
+        const yearly = scope.querySelector('[data-billing][aria-pressed="true"]')?.dataset.billing === 'yearly';
+        const covering = plans.filter((plan) => limitOf(plan) >= units);
 
-        // The first plan in DOM order whose limit is unlimited (empty) or covers the units.
-        const recommended = plans.find((plan) => {
-            const limit = plan.dataset.maxUnits ?? '';
-
-            return limit === '' || Number(limit) >= units;
-        }) ?? null;
+        // Smallest covering plan (DOM order breaks ties); the largest plan when none covers the units.
+        const recommended = covering.length > 0
+            ? covering.reduce((best, plan) => (limitOf(plan) < limitOf(best) ? plan : best))
+            : (plans.length > 0 ? plans.reduce((best, plan) => (limitOf(plan) > limitOf(best) ? plan : best)) : null);
 
         // The badge follows the recommendation; featured card styling is left to the markup.
         plans.forEach((plan) => {
@@ -148,6 +150,14 @@ function initUnitSlider() {
             if (badge) {
                 badge.hidden = plan !== recommended;
             }
+
+            const estimate = plan.querySelector('[data-plan-estimate]');
+
+            if (estimate) {
+                estimate.textContent = units <= limitOf(plan)
+                    ? `~Rs. ${Math.round(Number(yearly ? plan.dataset.yearlyNpr / 12 : plan.dataset.monthlyNpr) / units).toLocaleString('en-US')} / unit`
+                    : `Covers up to ${plan.dataset.maxUnits} units`;
+            }
         });
 
         if (output) {
@@ -155,13 +165,15 @@ function initUnitSlider() {
         }
 
         if (recommendation) {
-            recommendation.textContent = recommended
+            recommendation.textContent = covering.length > 0
                 ? `Recommended: ${recommended.dataset.planName}`
                 : 'Contact us for a custom plan';
         }
     };
 
     slider.addEventListener('input', update);
+    // initBilling registers its click handler first, so aria-pressed is already updated when update runs.
+    scope.querySelectorAll('[data-billing]').forEach((button) => button.addEventListener('click', update));
     update();
 }
 

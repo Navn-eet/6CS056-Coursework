@@ -392,11 +392,11 @@ test('home page renders the announcements section with active public notices onl
         ->assertDontSee('Owner only billing notice');
 });
 
-test('home page renders the ticker pause control, footer status and legal column', function () {
+test('home page renders the ticker pause control, footer and legal column', function () {
     $this->get('/')
         ->assertOk()
         ->assertSee('id="ticker-pause"', false)
-        ->assertSee('Website online')
+        ->assertDontSee('Website online')
         ->assertSee('Legal');
 });
 
