@@ -11,6 +11,7 @@ use Illuminate\Support\Facades\Blade;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Vite;
 
 uses(RefreshDatabase::class);
 
@@ -336,6 +337,35 @@ test('no public page contains the retired brand name', function () {
 
         expect(stripos($response->getContent(), $needle))->toBeFalse();
     }
+});
+
+test('the home page carries its built styles in the head and requests no render-blocking stylesheet', function () {
+    $html = $this->get('/')->assertOk()->getContent();
+    $head = strstr($html, '</head>', true);
+
+    preg_match('/<style>(.*?)<\/style>/s', preg_replace('/<noscript>.*?<\/noscript>/s', '', $head), $style);
+
+    expect($style[1] ?? '')->toContain('.site-header', '.sr-only', 'html.lenis')
+        ->and($html)->not->toMatch('/<link[^>]+(rel="stylesheet"|as="style")/');
+});
+
+test('the other public pages link their built stylesheets in the head instead of inlining them', function () {
+    foreach (array_diff(publicSiteUrls(), ['/']) as $url) {
+        $html = $this->get($url)->assertOk()->getContent();
+        $head = preg_replace('/<noscript>.*?<\/noscript>/s', '', strstr($html, '</head>', true));
+
+        expect($head)->toContain('<link rel="stylesheet" href="'.Vite::asset('resources/css/app.css').'"')
+            ->and($head)->toContain('<link rel="stylesheet" href="'.Vite::asset('resources/css/landing.css').'"')
+            ->and($head)->not->toContain('<style>');
+    }
+});
+
+test('the home hero subtitle has no entrance animation while the headline and button keep theirs', function () {
+    $css = file_get_contents(resource_path('css/landing.css'));
+
+    expect($css)->not->toMatch('/\.hero-sub\s*\{[^}]*animation/')
+        ->and($css)->toMatch('/\.hero-line-inner\s*\{\s*animation: hero-line-rise/')
+        ->and($css)->toMatch('/\.hero-cta\s*\{\s*animation: hero-fade-up/');
 });
 
 test('home page renders the hero canvas and loads only self-hosted scripts and styles', function () {

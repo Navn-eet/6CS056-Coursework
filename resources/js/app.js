@@ -1,4 +1,3 @@
-import 'lenis/dist/lenis.css';
 import ria from './ria.js';
 import device from './device-apis.js';
 import { initPublic } from './public.js';

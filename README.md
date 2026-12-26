@@ -239,7 +239,7 @@ php artisan migrate --seed
 
 ### Production Deployment
 
-Production must run with `APP_ENV=production`, and `APP_URL` must include the scheme, for example `APP_URL=https://nrn.example.com`. Without the scheme, generated links and asset URLs are broken.
+Production must run with `APP_ENV=production`, and `APP_URL` must include the scheme, for example `APP_URL=https://nrn.example.com`. Without the scheme, generated links and asset URLs are broken and the trusted host check silently does not apply.
 
 ## Commands Reference
 
