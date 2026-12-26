@@ -76,8 +76,6 @@
         })();
     </script>
 
-    <noscript><style>.header-left-wrap:focus-within #nav-menu { display: flex; }</style></noscript>
-
     {{ $head ?? '' }}
 
     @php
@@ -109,19 +107,20 @@
                         <a href="{{ $href }}">{{ $label }}</a>
                     @endforeach
                 </nav>
-                <button type="button" class="more-btn" id="more-btn" aria-label="Expand navigation menu" aria-expanded="false" aria-controls="nav-menu">
-                    <svg viewBox="0 0 4 18" aria-hidden="true">
-                        <circle cx="2" cy="2" r="1.8"></circle>
-                        <circle cx="2" cy="9" r="1.8"></circle>
-                        <circle cx="2" cy="16" r="1.8"></circle>
-                    </svg>
-                </button>
-            </div>
-
-            <div class="nav-menu" id="nav-menu">
-                @foreach ($menuLinks as $label => $href)
-                    <a href="{{ $href }}" @class(['nav-menu-dup' => array_key_exists($label, $navLinks)])><span>{{ $label }}</span><span aria-hidden="true">→</span></a>
-                @endforeach
+                <details class="more-menu" id="more-menu">
+                    <summary class="more-btn" aria-label="Expand navigation menu">
+                        <svg viewBox="0 0 4 18" aria-hidden="true">
+                            <circle cx="2" cy="2" r="1.8"></circle>
+                            <circle cx="2" cy="9" r="1.8"></circle>
+                            <circle cx="2" cy="16" r="1.8"></circle>
+                        </svg>
+                    </summary>
+                    <div class="nav-menu" id="nav-menu">
+                        @foreach ($menuLinks as $label => $href)
+                            <a href="{{ $href }}" @class(['nav-menu-dup' => array_key_exists($label, $navLinks)])><span>{{ $label }}</span><span aria-hidden="true">→</span></a>
+                        @endforeach
+                    </div>
+                </details>
             </div>
         </div>
 

@@ -7,8 +7,6 @@
  * Text is always written with textContent, never innerHTML.
  */
 
-import gsap from 'gsap';
-
 const BILLING_KEY = 'nrn.billing';
 const BILLING_MODES = ['monthly', 'yearly'];
 const SEARCH_DEBOUNCE_MS = 250;
@@ -31,11 +29,10 @@ function animateIn(element) {
         return;
     }
 
-    gsap.killTweensOf(element);
-    gsap.fromTo(
-        element,
-        { opacity: 0, y: 8 },
-        { opacity: 1, y: 0, duration: 0.24, ease: 'power2.out', clearProps: 'opacity,transform' },
+    element.getAnimations().forEach((animation) => animation.cancel());
+    element.animate(
+        [{ opacity: 0, transform: 'translateY(8px)' }, { opacity: 1, transform: 'translateY(0)' }],
+        { duration: 240, easing: 'cubic-bezier(0.33, 1, 0.68, 1)' },
     );
 }
 
@@ -53,40 +50,39 @@ function initHeader() {
         window.addEventListener('scroll', syncHeader, { passive: true });
     }
 
-    const moreButton = document.getElementById('more-btn');
-    const navMenu = document.getElementById('nav-menu');
+    // The menu is a native disclosure; scripts only add closing with Escape, an outside click or a link.
+    const menu = document.getElementById('more-menu');
+    const summary = menu?.querySelector('summary');
 
-    if (!moreButton || !navMenu) {
+    if (!summary) {
         return;
     }
 
-    const setMenuOpen = (open) => {
-        navMenu.classList.toggle('open', open);
-        moreButton.setAttribute('aria-expanded', String(open));
-    };
-
-    moreButton.addEventListener('click', () => {
-        setMenuOpen(!navMenu.classList.contains('open'));
-    });
-
-    navMenu.querySelectorAll('a').forEach((link) => {
-        link.addEventListener('click', () => setMenuOpen(false));
+    menu.querySelectorAll('a').forEach((link) => {
+        link.addEventListener('click', () => {
+            menu.open = false;
+        });
     });
 
     document.addEventListener('click', (event) => {
-        if (
-            navMenu.classList.contains('open')
-            && !navMenu.contains(event.target)
-            && !moreButton.contains(event.target)
-        ) {
-            setMenuOpen(false);
+        if (!menu.open || menu.contains(event.target)) {
+            return;
+        }
+
+        menu.open = false;
+
+        // Focus returns to the toggle unless the click itself moved focus to another control.
+        const control = document.activeElement?.closest('a[href], button, input, select, textarea, summary');
+
+        if (!control || menu.contains(control)) {
+            summary.focus({ preventScroll: true });
         }
     });
 
     document.addEventListener('keydown', (event) => {
-        if (event.key === 'Escape' && navMenu.classList.contains('open')) {
-            setMenuOpen(false);
-            moreButton.focus();
+        if (event.key === 'Escape' && menu.open) {
+            menu.open = false;
+            summary.focus();
         }
     });
 }

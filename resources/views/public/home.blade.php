@@ -194,7 +194,7 @@
                   </div>
                 </header>
 
-                <main class="v5-content v5-views">
+                <div class="v5-content v5-views">
                   <div class="v5-panel v5-panel-overview is-active" id="v5-panel-overview">
                   <div class="v5-greet-row">
                     <div style="display:flex;flex-direction:column;gap:4px;">
@@ -469,7 +469,7 @@
                       </article>
                     </section>
                   </div>
-                </main>
+                </div>
               </div>
             </div>
           </div>

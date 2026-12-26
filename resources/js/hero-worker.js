@@ -16,7 +16,6 @@ export async function createScene(canvas, env) {
   ]);
 
   const reducedMotion = env.reducedMotion;
-  const isAutomated = env.automated;
   const size = { w: env.width, h: env.height };
   const frames = env.frames;
 
@@ -56,8 +55,7 @@ export async function createScene(canvas, env) {
   scene.add(keyLight);
 
   const cameraRig = new THREE.Group();
-  const startCamY = (reducedMotion || isAutomated) ? 0 : -4;
-  cameraRig.position.set(0, startCamY, 10);
+  cameraRig.position.set(0, 0, 10);
   scene.add(cameraRig);
 
   const camera = new THREE.PerspectiveCamera(35, 1, 0.1, 500);
@@ -657,13 +655,15 @@ export async function createScene(canvas, env) {
 
   // Pointer state arrives as 'pointer' messages (see handle at the end of createScene).
 
-  if (reducedMotion || isAutomated) {
+  if (reducedMotion) {
     for (let i = 0; i < 240; i++) world.step();
   } else {
-    // Camera drop, run once the scene is built.
+    // Entrance, run once the scene is built: a short lift, then the charms drop and fan out. The camera
+    // stays on the model, and the drop starts half a second in: at spawn the charms sit on the ring and
+    // reach past the top of the frame.
+    for (let i = 0; i < 30; i++) world.step();
     const proxy = { p: 0 };
     const tl = gsap.timeline({ defaults: { duration: 1.5, delay: 0.5, ease: 'elastic.out(1, 1)' } });
-    tl.to(cameraRig.position, { y: 0 }, 0);
     tl.to(proxy, {
       p: 1,
       onUpdate: () => {
@@ -730,7 +730,8 @@ export async function createScene(canvas, env) {
     });
   }
 
-  syncVisuals(0.016);
+  // A full step, so the first frame already has every chain link aligned.
+  syncVisuals(0.1);
   renderer.render(scene, camera);
 
   let accumulator = 0;

@@ -164,18 +164,25 @@ html.dark .header-pill {
 .site-header.compact .header-nav {
       display: none;
 }
-.more-btn {
+/* The pill stays unpositioned so the open menu is placed against .header-left-wrap and is not clipped. */
+.more-menu {
       margin-left: auto;
+      flex-shrink: 0;
+}
+.more-btn {
       width: calc(36 * var(--u));
       height: calc(36 * var(--u));
       border-radius: calc(10 * var(--u));
-      display: inline-flex;
+      display: flex;
       align-items: center;
       justify-content: center;
-      flex-shrink: 0;
+      cursor: default;
       color: var(--ink);
       background: rgba(128, 138, 158, 0.14);
       transition: background-color 0.2s ease;
+}
+.more-btn::-webkit-details-marker {
+      display: none;
 }
 .more-btn:hover {
       background: rgba(128, 138, 158, 0.26);
@@ -196,7 +203,7 @@ html.dark .header-pill {
       background: #FFFFFF;
       border: 1px solid var(--nrn-line);
       box-shadow: 0 calc(20 * var(--u)) calc(44 * var(--u)) rgba(10, 14, 24, 0.18);
-      display: none;
+      display: flex;
       flex-direction: column;
       gap: calc(4 * var(--u));
       max-height: calc(100vh - 100px);
@@ -205,9 +212,6 @@ html.dark .header-pill {
 }
 html.dark .nav-menu {
       background: #181A1E;
-}
-.nav-menu.open {
-      display: flex;
 }
 .nav-menu a {
       padding: 10px 14px;

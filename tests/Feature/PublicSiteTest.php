@@ -875,15 +875,41 @@ test('a plain GET of the contact page has no server values', function () {
         ->assertDontSee('data-server-value', false);
 });
 
-test('the header more dropdown has no menu roles and keeps aria-expanded on the more button', function () {
+test('the header menu is a native details disclosure with no focus fallback or scripted state attributes', function () {
+    foreach (publicSiteUrls() as $url) {
+        $html = $this->get($url)->assertOk()->getContent();
+
+        expect($html)->not->toContain('role="menu"', 'role="menuitem"', 'focus-within', 'aria-controls="nav-menu"')
+            ->and($html)->toMatch('/<details class="more-menu" id="more-menu">\s*<summary class="more-btn"[^>]*aria-label="[^"]+"[^>]*>.*?<\/summary>\s*<div class="nav-menu" id="nav-menu">/s')
+            ->and(substr_count($html, 'id="nav-menu"'))->toBe(1);
+
+        preg_match('/<summary class="more-btn"[^>]*>/', $html, $summary);
+
+        expect($summary[0])->not->toContain('aria-expanded');
+    }
+});
+
+test('the home page has exactly one main landmark', function () {
     $html = $this->get('/')->assertOk()->getContent();
 
-    expect($html)->not->toContain('role="menu"')
-        ->and($html)->not->toContain('role="menuitem"');
+    expect(preg_match_all('/<main[\s>]/', $html))->toBe(1)
+        ->and($html)->toContain('<div class="v5-content v5-views">');
+});
 
-    preg_match('/<[^>]*id="more-btn"[^>]*>/', $html, $match);
+test('the hero scene falls back to the main thread on a fresh canvas when the worker fails', function () {
+    $js = file_get_contents(resource_path('js/landing.js'));
 
-    expect($match[0] ?? '')->toContain('aria-expanded');
+    expect($js)->toContain('worker.terminate()', 'canvas.cloneNode(false)', 'canvas.replaceWith(fresh)')
+        ->and($js)->toMatch('/worker\.onerror = [^\n]*fallBack/')
+        ->and($js)->toMatch("/data\.type === 'error'[^\n]*fallBack/");
+});
+
+test('the hero scene is the same under automation and starts with the camera on the model', function () {
+    $scripts = file_get_contents(resource_path('js/landing.js')).file_get_contents(resource_path('js/hero-worker.js'));
+
+    expect($scripts)->not->toContain('webdriver', 'isAutomated', 'automated:', 'startCamY')
+        ->and($scripts)->toContain('cameraRig.position.set(0, 0, 10)')
+        ->and($scripts)->toMatch('/for \(let i = 0; i < 30; i\+\+\) world\.step\(\);/');
 });
 
 test('the landing script has no feature auto-advance timer and the landing stylesheet sets the hero height and keyframes', function () {
@@ -930,21 +956,25 @@ test('the home dashboard preview has a full-size view row with four buttons, hid
         ->and(preg_match_all('/<button type="button" class="v5-view-btn[^"]*" aria-pressed="(true|false)" aria-controls="v5-panel-[a-z]+">(Dashboard|Properties|Tenants|Reports)<\/button>/', $html))->toBe(4);
 });
 
-test('every icon name used in views is listed for the icon font subset', function () {
+test('every icon name used in views and scripts is listed for the icon font subset', function () {
     preg_match('/\* icons:(.*?)\*\//s', file_get_contents(resource_path('css/app.css')), $block);
     $listed = preg_split('/[\s*]+/', $block[1] ?? '', -1, PREG_SPLIT_NO_EMPTY);
 
     $used = [];
 
-    foreach (File::allFiles(resource_path('views')) as $file) {
+    foreach ([...File::allFiles(resource_path('views')), ...File::allFiles(resource_path('js'))] as $file) {
         $source = $file->getContents();
+
+        // Names set at runtime: icon variables, properties, data attributes and icon span text, including both arms of a choice.
+        preg_match_all('/\b\w*icon\w*(?:\.textContent|\.innerText)?\s*(?:=|:|\?\?|\|\|)\s*[\'"`]([a-z0-9_]+)[\'"`]/i', $source, $runtime);
+        preg_match_all('/\b\w*icon\w*(?:\.textContent|\.innerText)?\s*=[^;\n]*\?\s*[\'"`]([a-z0-9_]+)[\'"`]\s*:\s*[\'"`]([a-z0-9_]+)[\'"`]/i', $source, $either);
 
         // Literal names inside icon spans, then names chosen at runtime (alert styles and sidebar rows).
         preg_match_all('/material-symbols-outlined[^"]*"(?:[^>"]|"[^"]*")*>\s*([a-z0-9_]+)\s*</', $source, $literal);
         preg_match_all("/'icon' => '([a-z0-9_]+)'/", $source, $styled);
         preg_match_all("/\['[a-z]+\.?[a-z]*', '[^']+', '([a-z0-9_]+)', '(?:count|alert)'\]/", $source, $sidebar);
 
-        array_push($used, ...$literal[1], ...$styled[1], ...$sidebar[1]);
+        array_push($used, ...$literal[1], ...$styled[1], ...$sidebar[1], ...$runtime[1], ...$either[1], ...$either[2]);
     }
 
     expect($used)->toContain('dashboard', 'check_circle', 'folder_open')
