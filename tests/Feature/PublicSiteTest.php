@@ -986,6 +986,45 @@ test('the home dashboard preview embed is not inert while its sidebar and topbar
         ->and($html)->toContain('<div class="v5-topbar-r" inert>');
 });
 
+test('the preview search box and new property button are decoration and not controls', function () {
+    $html = $this->get('/')->assertOk()->getContent();
+
+    preg_match('/<div class="v5-content v5-views">.*?<!-- ROW 1/s', $html, $greeting);
+    $greeting = $greeting[0] ?? '';
+    preg_match('/<div class="v5-embed".*?<div class="hero-mac-base"/s', $html, $preview);
+    $preview = $preview[0] ?? '';
+
+    expect($preview)->toContain('class="v5-search-wrap"')
+        ->and($preview)->not->toContain('tabindex="-1"')
+        ->and($greeting)->toContain('class="v5-search-wrap" aria-hidden="true"')
+        ->and($greeting)->toContain('<span class="v5-search-input">')
+        ->and($greeting)->toContain('<span class="v5-new-btn" aria-hidden="true">')
+        ->and(preg_match('/<(input|button|label|a|select|textarea)\b|tabindex|aria-label/', $greeting))->toBe(0);
+});
+
+test('the hero text shares the header side edges', function () {
+    $css = file_get_contents(resource_path('css/landing.css'));
+    $inset = 'max(var(--g), calc((100% - 1280px) / 2))';
+
+    preg_match('/^\.site-header\s*\{[^}]*\}/m', $css, $header);
+    preg_match('/^\.hero-content\s*\{[^}]*\}/m', $css, $hero);
+
+    expect($header[0] ?? '')->toContain("padding-inline: {$inset};")
+        ->and($hero[0] ?? '')->toContain("padding-inline: {$inset};");
+});
+
+test('no view or stylesheet removes the focus outline', function () {
+    $offenders = [];
+
+    foreach ([...File::allFiles(resource_path('views')), ...File::allFiles(resource_path('css'))] as $file) {
+        if (preg_match('/outline(-width|-style)?\s*:\s*(none|0|transparent)\b|outline-(none|hidden|0)\b/', $file->getContents())) {
+            $offenders[] = $file->getRelativePathname();
+        }
+    }
+
+    expect($offenders)->toBe([]);
+});
+
 test('the home dashboard preview has a full-size view row with four buttons, hidden until the scaled tabs are too small', function () {
     $html = $this->get('/')->assertOk()->getContent();
 

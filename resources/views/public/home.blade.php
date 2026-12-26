@@ -207,14 +207,14 @@
                       </div>
                     </div>
                     <div style="display:flex;align-items:center;gap:8px;">
-                      <label class="v5-search-wrap">
+                      <div class="v5-search-wrap" aria-hidden="true">
                         <span class="material-symbols-outlined" aria-hidden="true" style="font-size:18px;color:var(--v5-muted);position:absolute;left:14px;">search</span>
-                        <input type="search" name="preview_search" readonly value tabindex="-1" placeholder="Search properties, units..." aria-label="Search properties and units" class="v5-search-input">
-                      </label>
-                      <button type="button" class="v5-new-btn" tabindex="-1">
+                        <span class="v5-search-input">Search properties, units...</span>
+                      </div>
+                      <span class="v5-new-btn" aria-hidden="true">
                         <span class="material-symbols-outlined" aria-hidden="true" style="font-size:18px;">add</span>
                         <span>New property</span>
-                      </button>
+                      </span>
                     </div>
                   </div>
 

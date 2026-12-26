@@ -11,6 +11,7 @@ use Illuminate\Contracts\Http\Kernel;
 use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Testing\DatabaseMigrations;
 use Illuminate\Http\Middleware\TrustHosts;
+use Illuminate\Support\Env;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
@@ -278,29 +279,34 @@ test('forwarded client IPs are trusted only from proxies listed in TRUSTED_PROXI
         ->withHeader('X-Forwarded-For', '203.0.113.9')
         ->get('/hardening-client-ip');
 
-    try {
-        unset($_ENV['TRUSTED_PROXIES'], $_SERVER['TRUSTED_PROXIES']);
-        putenv('TRUSTED_PROXIES');
-
-        $registerIpRoute();
-
-        $withoutEnv = $requestFromProxy();
-        $withoutEnv->assertOk();
-        expect($withoutEnv->getContent())->toBe('10.0.0.1');
-
-        $_ENV['TRUSTED_PROXIES'] = '10.0.0.1';
-        $_SERVER['TRUSTED_PROXIES'] = '10.0.0.1';
-        putenv('TRUSTED_PROXIES=10.0.0.1');
+    // Boots again with the given value. The fresh env repository keeps the local env file
+    // from overwriting it, so the result does not depend on what that file holds.
+    $bootWithProxies = function (string $proxies) use ($registerIpRoute) {
+        $_ENV['TRUSTED_PROXIES'] = $proxies;
+        $_SERVER['TRUSTED_PROXIES'] = $proxies;
+        putenv("TRUSTED_PROXIES={$proxies}");
+        Env::enablePutenv();
 
         $this->refreshApplication();
         $registerIpRoute();
+    };
 
-        $withEnv = $requestFromProxy();
-        $withEnv->assertOk();
-        expect($withEnv->getContent())->toBe('203.0.113.9');
+    try {
+        $bootWithProxies('');
+
+        $untrusted = $requestFromProxy();
+        $untrusted->assertOk();
+        expect($untrusted->getContent())->toBe('10.0.0.1');
+
+        $bootWithProxies('10.0.0.1');
+
+        $trusted = $requestFromProxy();
+        $trusted->assertOk();
+        expect($trusted->getContent())->toBe('203.0.113.9');
     } finally {
         unset($_ENV['TRUSTED_PROXIES'], $_SERVER['TRUSTED_PROXIES']);
         putenv('TRUSTED_PROXIES');
+        Env::enablePutenv();
     }
 });
 

@@ -7,7 +7,7 @@
         <p class="mt-6 max-w-2xl text-base leading-relaxed text-muted sm:text-lg">
             The page you asked for could not be found.
         </p>
-        <a href="{{ route('home') }}" class="mt-8 inline-flex items-center rounded-full bg-primary px-6 py-3 text-sm font-semibold text-on-primary hover:opacity-90 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent">
+        <a href="{{ route('home') }}" class="mt-8 inline-flex items-center rounded-full bg-primary px-6 py-3 text-sm font-semibold text-on-primary hover:opacity-90 focus-visible:ring-2 focus-visible:ring-accent">
             Back to the home page
         </a>
     </section>
