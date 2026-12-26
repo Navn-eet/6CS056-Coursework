@@ -1,8 +1,35 @@
+import Lenis from 'lenis';
+import 'lenis/dist/lenis.css';
+import gsap from 'gsap';
+import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import ria from './ria.js';
 import device from './device-apis.js';
 import { initPublic } from './public.js';
 
 window.NRN = { ria, device };
+
+// Smooth wheel scrolling on public pages only. Skipped under reduced motion; started when the browser is idle.
+function startSmoothScroll() {
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        return;
+    }
+
+    if (!document.querySelector('.site-header')) {
+        return;
+    }
+
+    const lenis = new Lenis({ duration: 1.1 });
+
+    lenis.on('scroll', ScrollTrigger.update);
+    gsap.ticker.add((time) => lenis.raf(time * 1000));
+    gsap.ticker.lagSmoothing(0);
+}
+
+if ('requestIdleCallback' in window) {
+    window.requestIdleCallback(startSmoothScroll);
+} else {
+    setTimeout(startSmoothScroll, 150);
+}
 
 device.theme.init();
 device.sidebar.init();

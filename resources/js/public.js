@@ -7,11 +7,14 @@
  * Text is always written with textContent, never innerHTML.
  */
 
+import gsap from 'gsap';
+
 const BILLING_KEY = 'nrn.billing';
 const BILLING_MODES = ['monthly', 'yearly'];
 const SEARCH_DEBOUNCE_MS = 250;
 const CONTACT_DRAFT_KEY = 'contact-enquiry';
 const COMPACT_HEADER_OFFSET = 40;
+const PORTFOLIO_BASE_UNITS = 100;
 
 export function initPublic() {
     initHeader();
@@ -19,7 +22,22 @@ export function initPublic() {
     initUnitSlider();
     initFaqAccordion();
     initFaqSearch();
+    initLegalTabs();
     initContactForm();
+}
+
+/** Short fade-up for swapped content containers. Callers never pass the page heading. */
+function animateIn(element) {
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        return;
+    }
+
+    gsap.killTweensOf(element);
+    gsap.fromTo(
+        element,
+        { opacity: 0, y: 8 },
+        { opacity: 1, y: 0, duration: 0.24, ease: 'power2.out', clearProps: 'opacity,transform' },
+    );
 }
 
 /* ---------- Header ---------- */
@@ -119,6 +137,11 @@ function initBilling() {
 
 /* ---------- Unit slider ---------- */
 
+/** Up to PORTFOLIO_BASE_UNITS the DB price applies; each unit above adds 1% of the period price. */
+function portfolioPrice(base, units) {
+    return units <= PORTFOLIO_BASE_UNITS ? base : base + (units - PORTFOLIO_BASE_UNITS) * Math.round(base / 100);
+}
+
 function initUnitSlider() {
     const slider = document.querySelector('[data-unit-slider]');
 
@@ -151,12 +174,30 @@ function initUnitSlider() {
                 badge.hidden = plan !== recommended;
             }
 
+            const base = Number(yearly ? plan.dataset.yearlyNpr : plan.dataset.monthlyNpr);
+            // Only the unlimited plan (Portfolio) extends past its base units; limited plans keep the DB price.
+            const unlimited = !plan.dataset.maxUnits;
+            const shown = unlimited ? portfolioPrice(base, units) : base;
             const estimate = plan.querySelector('[data-plan-estimate]');
 
             if (estimate) {
                 estimate.textContent = units <= limitOf(plan)
-                    ? `~Rs. ${Math.round(Number(yearly ? plan.dataset.yearlyNpr / 12 : plan.dataset.monthlyNpr) / units).toLocaleString('en-US')} / unit`
+                    ? `~Rs. ${Math.round((yearly ? shown / 12 : shown) / units).toLocaleString('en-US')} / unit`
                     : `Covers up to ${plan.dataset.maxUnits} units`;
+            }
+
+            if (unlimited) {
+                const price = plan.querySelector('[data-price]');
+                const note = plan.querySelector('[data-plan-extended]');
+
+                if (price) {
+                    price.textContent = `Rs. ${shown.toLocaleString('en-US')}`;
+                }
+
+                if (note) {
+                    note.hidden = units <= PORTFOLIO_BASE_UNITS;
+                    note.textContent = `Estimated for ${units} units · base Rs. ${base.toLocaleString('en-US')}`;
+                }
             }
         });
 
@@ -256,6 +297,9 @@ function initFaqSearch() {
     const categoryButtons = root.querySelectorAll('[data-faq-category]');
     const status = root.querySelector('[data-faq-status]');
     const results = root.querySelector('[data-faq-results]');
+    const filterToggle = root.querySelector('[data-faq-filter-toggle]');
+    const filterPanel = root.querySelector('[data-faq-filter-panel]');
+    const filterLabel = root.querySelector('[data-faq-filter-label]');
 
     if (!endpoint || !input || !status || !results) {
         return;
@@ -265,6 +309,26 @@ function initFaqSearch() {
     let sequence = 0;
     let controller = null;
     let timer = null;
+    let animateResults = false;
+
+    // Below lg the category pills sit behind a toggle button; at lg and above the panel is always shown.
+    const setFilterOpen = (open) => {
+        filterToggle.setAttribute('aria-expanded', String(open));
+        filterPanel.classList.toggle('hidden', !open);
+    };
+
+    if (filterToggle && filterPanel) {
+        filterToggle.addEventListener('click', () => {
+            setFilterOpen(filterToggle.getAttribute('aria-expanded') !== 'true');
+        });
+
+        filterPanel.addEventListener('keydown', (event) => {
+            if (event.key === 'Escape' && filterToggle.getAttribute('aria-expanded') === 'true') {
+                setFilterOpen(false);
+                filterToggle.focus();
+            }
+        });
+    }
 
     // Any change makes the in-flight request stale at once, before the debounce starts.
     function cancelPending() {
@@ -308,6 +372,12 @@ function initFaqSearch() {
         const faqs = response.data.data;
 
         results.replaceChildren(...faqs.map((faq, index) => buildFaq(faq, index)));
+
+        if (animateResults) {
+            animateResults = false;
+            animateIn(results);
+        }
+
         status.textContent = faqs.length === 0
             ? 'No questions match your search.'
             : `${faqs.length} ${faqs.length === 1 ? 'question' : 'questions'} found.`;
@@ -327,8 +397,122 @@ function initFaqSearch() {
                 other.setAttribute('aria-pressed', String(other === button));
             });
 
+            if (filterLabel) {
+                filterLabel.textContent = button.textContent.trim();
+            }
+
+            animateResults = true;
             clearTimeout(timer);
             search();
+        });
+    });
+}
+
+/* ---------- Legal tabs ---------- */
+
+function buildLegalSection(section) {
+    const wrapper = document.createElement('div');
+    const heading = document.createElement('h2');
+    const paragraph = document.createElement('p');
+
+    heading.className = 'font-tight text-lg font-semibold text-ink';
+    heading.textContent = section.heading;
+    paragraph.className = 'mt-2';
+    paragraph.textContent = section.body;
+
+    wrapper.append(heading, paragraph);
+
+    return wrapper;
+}
+
+function isLegalPage(data) {
+    return typeof data?.slug === 'string'
+        && typeof data.title === 'string'
+        && typeof data.summary === 'string'
+        && Array.isArray(data.sections);
+}
+
+/** Switches legal pages in place. The real hrefs stay, so modified clicks and failed loads use normal navigation. */
+function initLegalTabs() {
+    const nav = document.querySelector('[data-legal-tabs]');
+    const title = document.querySelector('[data-legal-title]');
+    const summary = document.querySelector('[data-legal-summary]');
+    const sections = document.querySelector('[data-legal-sections]');
+
+    if (!nav || !title || !summary || !sections) {
+        return;
+    }
+
+    const { ria } = window.NRN;
+    const links = Array.from(nav.querySelectorAll('[data-legal-slug]'));
+    let sequence = 0;
+    let controller = null;
+
+    // Resolves to 'rendered', 'stale' (superseded by a newer load) or 'failed'.
+    async function load(url, push) {
+        controller?.abort();
+
+        const pending = new AbortController();
+        const current = sequence + 1;
+
+        sequence = current;
+        controller = pending;
+
+        const response = await ria.getJson(url, { signal: pending.signal });
+
+        if (current !== sequence) {
+            return 'stale';
+        }
+
+        if (!response.ok || !isLegalPage(response.data)) {
+            return 'failed';
+        }
+
+        const page = response.data;
+
+        document.title = page.title;
+        title.textContent = page.title;
+        summary.textContent = page.summary;
+
+        links.forEach((link) => {
+            if (link.dataset.legalSlug === page.slug) {
+                link.setAttribute('aria-current', 'page');
+            } else {
+                link.removeAttribute('aria-current');
+            }
+        });
+
+        sections.replaceChildren(...page.sections.map(buildLegalSection));
+        animateIn(sections);
+
+        if (push && url !== window.location.href) {
+            history.pushState({ slug: page.slug }, '', url);
+        }
+
+        return 'rendered';
+    }
+
+    links.forEach((link) => {
+        link.addEventListener('click', (event) => {
+            if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) {
+                return;
+            }
+
+            event.preventDefault();
+
+            load(link.href, true).then((result) => {
+                if (result === 'failed') {
+                    window.location.assign(link.href);
+                }
+            });
+        });
+    });
+
+    window.addEventListener('popstate', () => {
+        load(window.location.href, false).then((result) => {
+            if (result === 'failed') {
+                window.location.reload();
+            }
         });
     });
 }

@@ -575,3 +575,38 @@ test('the announcements page shows ten notices per page', function () {
         ->assertSee('Scheduled maintenance window')
         ->assertDontSee('Notice number 1');
 });
+
+test('a legal page returns its slug, title, summary and sections as JSON', function () {
+    $this->getJson('/legal/privacy')
+        ->assertOk()
+        ->assertJsonPath('slug', 'privacy')
+        ->assertJsonPath('title', 'Privacy Policy')
+        ->assertJsonStructure(['slug', 'title', 'summary', 'sections' => [['heading', 'body']]]);
+});
+
+test('an unknown legal slug returns 404 for JSON requests too', function () {
+    $this->getJson('/legal/invalid')->assertNotFound();
+});
+
+test('FAQ JSON-LD cannot close its script tag through a question', function () {
+    Faq::create([
+        'category' => 'general',
+        'question' => 'Can I paste </script><b>x</b> here?',
+        'answer' => 'Yes, the answer is escaped too.',
+        'is_active' => true,
+        'sort_order' => 5,
+    ]);
+
+    $html = $this->get('/faqs')->assertOk()->getContent();
+
+    expect($html)->toContain('application/ld+json')
+        ->and($html)->toContain('\u003C\/script\u003E')
+        ->and($html)->not->toContain('</script><b>x</b>');
+});
+
+test('the FAQ page sets a meta description and a canonical URL', function () {
+    $html = $this->get('/faqs')->assertOk()->getContent();
+
+    expect($html)->toContain('<meta name="description" content="')
+        ->and($html)->toContain('<link rel="canonical" href="'.route('public.faqs').'">');
+});

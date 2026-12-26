@@ -58,6 +58,9 @@
                             <span class="price-period" data-period data-monthly="/ mo" data-yearly="/ year">/ mo</span>
                         </p>
                         <p class="price-desc tabular-nums" data-plan-estimate>{{ $coversUnits($plan, $initialUnits) ? '~Rs. '.number_format(round($plan->monthly_price_npr / $initialUnits)).' / unit' : 'Covers up to '.$plan->max_units.' units' }}</p>
+                        @if ($plan->max_units === null)
+                            <p class="price-desc tabular-nums" data-plan-extended hidden>Estimated for {{ $initialUnits }} units · base Rs. {{ number_format($plan->monthly_price_npr) }}</p>
+                        @endif
                         @if ($plan->description)
                             <p class="price-desc">{{ $plan->description }}</p>
                         @endif

@@ -38,6 +38,14 @@
     ];
     $metaDescription = $description ?? ($routeDescriptions[Route::currentRouteName()] ?? $defaultDescription);
     $canonicalUrl = url()->current();
+    $breadcrumbJsonld = $landing ? null : [
+        '@context' => 'https://schema.org',
+        '@type' => 'BreadcrumbList',
+        'itemListElement' => [
+            ['@type' => 'ListItem', 'position' => 1, 'name' => 'Home', 'item' => route('home')],
+            ['@type' => 'ListItem', 'position' => 2, 'name' => trim(explode('|', $title)[0]), 'item' => $canonicalUrl],
+        ],
+    ];
 @endphp
 
 <!DOCTYPE html>
@@ -53,6 +61,16 @@
     <meta property="og:type" content="website">
     <meta property="og:url" content="{{ $canonicalUrl }}">
     <link rel="canonical" href="{{ $canonicalUrl }}">
+    <meta name="robots" content="index, follow">
+    <meta name="theme-color" content="#F4F7FB">
+    <meta property="og:site_name" content="NRN Connect">
+    <meta name="twitter:card" content="summary">
+    <meta name="twitter:title" content="{{ $title }}">
+    <meta name="twitter:description" content="{{ $metaDescription }}">
+    @if ($breadcrumbJsonld)
+        <script type="application/ld+json">{!! json_encode($breadcrumbJsonld, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) !!}</script>
+    @endif
+    @stack('jsonld')
 
     {{-- Applies saved theme before first paint to avoid a flash of the wrong palette. --}}
     <script>
@@ -120,7 +138,7 @@
         </div>
     </header>
 
-    <main id="main-content" tabindex="-1" class="w-full{{ $landing ? '' : ' public-page pt-28 sm:pt-32' }}">
+    <main id="main-content" tabindex="-1" class="w-full{{ $landing ? '' : ' public-page space-y-10 pt-28 pb-12 sm:space-y-12 sm:pt-32 sm:pb-16' }}">
         {{ $slot }}
     </main>
 

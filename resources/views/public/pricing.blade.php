@@ -1,6 +1,6 @@
 <x-layouts.public title="Plans and pricing | NRN Connect">
-    <section class="mx-auto w-full max-w-6xl px-6 pb-12 pt-12 lg:px-10 lg:pt-20">
-        <x-badge variant="accent">Plans and pricing</x-badge>
+    <section>
+        <x-badge variant="neutral">Plans and pricing</x-badge>
         <h1 class="mt-6 max-w-3xl font-display text-4xl font-bold leading-tight tracking-tight text-ink sm:text-5xl">
             Pricing that grows with your portfolio.
         </h1>
@@ -9,12 +9,12 @@
         </p>
     </section>
 
-    <section class="mx-auto w-full max-w-6xl px-6 pb-16 lg:px-10" aria-label="Subscription plans">
+    <section aria-label="Subscription plans">
         <h2 class="sr-only">Plans</h2>
         @include('public.partials.pricing-cards')
     </section>
 
-    <section class="mx-auto w-full max-w-6xl px-6 py-16 lg:px-10" aria-labelledby="plan-comparison-heading">
+    <section aria-labelledby="plan-comparison-heading">
         <h2 id="plan-comparison-heading" class="font-display text-2xl font-semibold tracking-tight text-ink">Compare plan limits</h2>
         <p class="mt-3 max-w-2xl text-sm leading-relaxed text-muted sm:text-base">
             Each plan sets a limit on the properties, units and managers in your account, and on the document storage available to it. An entry of Unlimited means that plan has no limit for that item.
@@ -48,7 +48,7 @@
         </div>
     </section>
 
-    <section class="mx-auto w-full max-w-6xl px-6 py-16 lg:px-10" aria-labelledby="billing-heading">
+    <section aria-labelledby="billing-heading">
         <div class="grid gap-10 lg:grid-cols-2 lg:gap-16">
             <div>
                 <h2 id="billing-heading" class="font-display text-2xl font-semibold tracking-tight text-ink">How billing works</h2>
@@ -67,7 +67,7 @@
                     </li>
                 </ul>
             </div>
-            <div class="rounded-3xl border border-line bg-surface p-8">
+            <div class="rounded-3xl border border-line bg-surface p-6">
                 <h2 class="font-display text-xl font-semibold tracking-tight text-ink">Online checkout is not yet available</h2>
                 <p class="mt-3 text-sm leading-relaxed text-muted sm:text-base">
                     You cannot pay for a subscription on this website yet. To subscribe, contact us with the plan and billing interval you want, and we will arrange it with you.
@@ -79,7 +79,7 @@
         </div>
     </section>
 
-    <section class="mx-auto w-full max-w-6xl px-6 pb-24 pt-8 lg:px-10" aria-labelledby="subscription-faq-heading">
+    <section aria-labelledby="subscription-faq-heading">
         <h2 id="subscription-faq-heading" class="font-display text-2xl font-semibold tracking-tight text-ink">Subscription questions</h2>
         <div class="faq-list mt-8">
             @include('public.partials.faq-list')

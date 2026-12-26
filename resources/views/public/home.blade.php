@@ -1,4 +1,40 @@
 {{-- Landing page: design markup ported 1:1 and wired to live pricing, FAQ, announcements and contact data. --}}
+@push('jsonld')
+    @php
+        $siteDescription = 'NRN Connect is remote property management for rent, tenants, maintenance and owner reporting across Nepal.';
+        $jsonld = [
+            [
+                '@context' => 'https://schema.org',
+                '@type' => 'Organization',
+                'name' => 'NRN Connect',
+                'url' => route('home'),
+                'description' => $siteDescription,
+            ],
+            [
+                '@context' => 'https://schema.org',
+                '@type' => 'SoftwareApplication',
+                'name' => 'NRN Connect',
+                'applicationCategory' => 'BusinessApplication',
+                'operatingSystem' => 'Web',
+                'url' => route('home'),
+                'description' => $siteDescription,
+            ],
+        ];
+        if ($faqs->isNotEmpty()) {
+            $jsonld[] = [
+                '@context' => 'https://schema.org',
+                '@type' => 'FAQPage',
+                'mainEntity' => collect($faqs)->map(fn ($faq) => [
+                    '@type' => 'Question',
+                    'name' => $faq->question,
+                    'acceptedAnswer' => ['@type' => 'Answer', 'text' => $faq->answer],
+                ])->values()->all(),
+            ];
+        }
+    @endphp
+    <script type="application/ld+json">{!! json_encode($jsonld, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) !!}</script>
+@endpush
+
 <x-layouts.public :landing="true" title="NRN Connect | Remote property management for Nepal">
     <x-slot:head>
         <noscript><style>.hero-line-inner{transform:none}</style></noscript>

@@ -445,10 +445,11 @@ async function initKeychain() {
     renderer.setSize(w, h, false);
     const aspect = w / h;
     camera.aspect = aspect;
+    // Camera aimed at the middle of the whole keychain (ring top near y 3.74, key bottom near y 0.5) so neither end is cropped.
     if (aspect >= 0.9) {
-      camera.position.set(0, 1.06, -4.4);
+      camera.position.set(0, 2.1, -4.4);
     } else {
-      camera.position.set(0, -0.9, 2.2);
+      camera.position.set(0, 2.1, -2);
     }
     camera.updateProjectionMatrix();
   }

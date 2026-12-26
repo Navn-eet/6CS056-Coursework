@@ -1,6 +1,6 @@
 <x-layouts.public title="About | NRN Connect">
-    <section class="mx-auto w-full max-w-6xl px-6 pb-16 pt-12 lg:px-10 lg:pt-20">
-        <x-badge variant="accent">About NRN Connect</x-badge>
+    <section>
+        <x-badge variant="neutral">About NRN Connect</x-badge>
         <h1 class="mt-6 max-w-3xl font-display text-4xl font-bold leading-tight tracking-tight text-ink sm:text-5xl">
             Looking after your Nepal property from wherever you live.
         </h1>
@@ -9,7 +9,7 @@
         </p>
     </section>
 
-    <section class="mx-auto w-full max-w-6xl px-6 py-16 lg:px-10">
+    <section>
         <div class="grid gap-10 lg:grid-cols-[1fr_1.4fr] lg:gap-16">
             <div>
                 <h2 class="font-display text-2xl font-semibold tracking-tight text-ink">The challenge of remote ownership</h2>
@@ -38,9 +38,9 @@
         </div>
     </section>
 
-    <section class="mx-auto w-full max-w-6xl px-6 py-16 lg:px-10">
+    <section>
         <div class="grid gap-10 lg:grid-cols-2 lg:gap-16">
-            <div class="rounded-xl border border-line bg-surface p-8">
+            <div class="rounded-xl border border-line bg-surface p-6">
                 <h2 class="font-display text-2xl font-semibold tracking-tight text-ink">Our mission</h2>
                 <p class="mt-4 text-sm leading-relaxed text-muted sm:text-base">
                     To give non-resident Nepali owners clear, current and trustworthy control over the property they own at home, so that distance is never a reason for missed rent, delayed repairs or lost paperwork.
@@ -71,8 +71,8 @@
     </section>
 
     @if ($supportEmail || $supportPhone)
-        <section class="mx-auto w-full max-w-6xl px-6 pb-24 pt-16 lg:px-10">
-            <div class="rounded-xl border border-line bg-surface p-8 sm:p-10">
+        <section>
+            <div class="rounded-xl border border-line bg-surface p-6">
                 <h2 class="font-display text-2xl font-semibold tracking-tight text-ink">Talk to our support team</h2>
                 <p class="mt-3 max-w-2xl text-sm leading-relaxed text-muted sm:text-base">
                     Reach us directly with questions about the platform or your account.

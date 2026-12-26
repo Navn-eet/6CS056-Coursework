@@ -496,6 +496,24 @@ html.nrn-theme-switching *::after {
   width: min(1280px, 100% - 2 * var(--g));
   margin-inline: auto;
   padding-inline: 0;
+  padding-bottom: 48px;
+}
+
+@media (min-width: 640px) {
+  .public-page {
+    padding-bottom: 64px;
+  }
+}
+
+/* Footer follows the single bottom padding of the subpage with no extra gap. */
+.public-page + .footer-wrap {
+  margin-top: 0;
+  padding-top: 0;
+}
+
+.public-page > section:last-child {
+  margin-bottom: 0;
+  padding-bottom: 0;
 }
 
 .public-page > section {

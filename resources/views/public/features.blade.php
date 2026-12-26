@@ -1,6 +1,6 @@
 <x-layouts.public title="Features | NRN Connect">
-    <section class="mx-auto w-full max-w-6xl px-6 pb-12 pt-12 lg:px-10 lg:pt-20">
-        <x-badge variant="accent">Features</x-badge>
+    <section>
+        <x-badge variant="neutral">Features</x-badge>
         <h1 class="mt-6 max-w-3xl font-display text-4xl font-bold leading-tight tracking-tight text-ink sm:text-5xl">
             Twelve capabilities for managing property at a distance.
         </h1>
@@ -9,7 +9,7 @@
         </p>
     </section>
 
-    <section class="mx-auto w-full max-w-6xl px-6 pb-24 lg:px-10" aria-label="Platform capabilities">
+    <section aria-label="Platform capabilities">
         <ol class="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
             <li>
                 <x-card variant="interactive" class="h-full">
@@ -97,7 +97,7 @@
             </li>
         </ol>
 
-        <div class="mt-16 flex flex-col items-start gap-6 rounded-xl border border-line bg-surface p-8 sm:flex-row sm:items-center sm:justify-between sm:p-10">
+        <div class="mt-12 flex flex-col items-start gap-6 rounded-xl border border-line bg-surface p-6 sm:flex-row sm:items-center sm:justify-between">
             <div>
                 <h2 class="font-display text-2xl font-semibold tracking-tight text-ink">Ready to see how it fits your portfolio?</h2>
                 <p class="mt-2 text-sm text-muted sm:text-base">Compare the plans, or send us a message and we will help you choose.</p>

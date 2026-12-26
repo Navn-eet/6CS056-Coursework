@@ -1,5 +1,5 @@
 <x-layouts.public title="Contact">
-    <section class="mx-auto grid gap-10 pb-16 lg:grid-cols-2 lg:items-start lg:gap-16">
+    <section class="grid gap-10 lg:grid-cols-2 lg:items-center lg:gap-16">
         <div>
             <h1 class="font-display font-tight text-4xl text-ink sm:text-5xl">Contact us</h1>
             <p class="mt-4 text-muted">Send us an enquiry about onboarding, billing, a technical problem or anything else. Each enquiry is saved as a support ticket and you receive a reference code to quote in follow-up messages.</p>

@@ -1,5 +1,5 @@
 <x-layouts.public title="Announcements">
-    <section class="mx-auto max-w-3xl px-4 pb-16 sm:px-6">
+    <section>
         <h1 class="font-display font-tight text-4xl text-ink sm:text-5xl">Announcements</h1>
         <p class="mt-4 text-muted">Service status, maintenance windows, new features and policy updates from NRN Connect.</p>
 
@@ -12,7 +12,7 @@
                                 $badgeVariant = match ($announcement->type) {
                                     'service_status' => 'info',
                                     'maintenance' => 'warning',
-                                    'feature' => 'accent',
+                                    'feature' => 'neutral',
                                     'policy' => 'success',
                                     default => 'neutral',
                                 };
