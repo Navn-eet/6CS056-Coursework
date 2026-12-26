@@ -1,11 +1,14 @@
 <?php
 
 use App\Support\SafeCache;
+use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Blade;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
+
+uses(RefreshDatabase::class);
 
 test('home page returns 200 with the default test configuration', function () {
     $this->get('/')->assertOk();

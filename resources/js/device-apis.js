@@ -291,6 +291,12 @@ function applySidebar(mode) {
 
 let drawerOpener = null;
 
+/** The toolbar control that reopens the drawer, used when no opener was recorded (e.g. restored after reload). */
+function reopenControl(panel) {
+    return Array.from(document.querySelectorAll('[data-sidebar-mode="expanded"]'))
+        .find((control) => !panel.contains(control)) ?? null;
+}
+
 export const sidebar = {
     current() {
         return root().dataset.sidebar || null;
@@ -324,10 +330,14 @@ export const sidebar = {
 
         if (panel && !isDesktop()) {
             if (mode === 'expanded') {
-                drawerOpener = active;
+                // Remember the control that opened the drawer; body or a drawer control is not an opener.
+                drawerOpener = active && active !== document.body && !panel.contains(active) ? active : null;
                 panel.querySelector('[data-sidebar-mode="closed"]')?.focus();
             } else if (hadFocus) {
-                drawerOpener?.focus();
+                const returnTo = drawerOpener?.isConnected ? drawerOpener : reopenControl(panel);
+
+                drawerOpener = null;
+                returnTo?.focus();
             }
         }
 

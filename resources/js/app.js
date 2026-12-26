@@ -1,5 +1,6 @@
 import ria from './ria.js';
 import device from './device-apis.js';
+import { initPublic } from './public.js';
 
 window.NRN = { ria, device };
 
@@ -9,6 +10,8 @@ device.sidebar.init();
 document.querySelectorAll('form[data-draft-key]').forEach((form) => {
     device.drafts.bind(form);
 });
+
+initPublic();
 
 document.addEventListener('click', (event) => {
     const target = event.target;

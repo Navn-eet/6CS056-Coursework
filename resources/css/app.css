@@ -270,3 +270,207 @@ html.dark {
     display: flex;
   }
 }
+
+/* ---------- Public website ---------- */
+
+@theme {
+  --font-tight: "Inter Tight", ui-sans-serif, system-ui, sans-serif;
+}
+
+@layer components {
+  .nrn-hero {
+    background: linear-gradient(180deg, #dbe3ee 0%, #eef2f8 62%, #f4f7fb 100%);
+  }
+
+  html.dark .nrn-hero {
+    background: linear-gradient(180deg, #10141f 0%, #151b28 62%, #0b0d12 100%);
+  }
+
+  .nrn-float {
+    animation: nrn-float 7s ease-in-out infinite;
+  }
+
+  .nrn-rise {
+    animation: nrn-rise 900ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+
+  .nrn-ticker {
+    overflow: hidden;
+    mask-image: linear-gradient(90deg, transparent, #000 4%, #000 96%, transparent);
+  }
+
+  /* The track holds the same list twice, so -50% loops without a jump. */
+  .nrn-ticker-track {
+    display: flex;
+    width: max-content;
+    animation: nrn-ticker 32s linear infinite;
+  }
+
+  .nrn-lift {
+    transition: transform 300ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 300ms ease, background-color 250ms ease, color 250ms ease;
+  }
+
+  .nrn-lift:hover {
+    transform: translateY(-4px);
+    box-shadow: 0 18px 36px rgb(15 23 42 / 0.14);
+  }
+
+  .nrn-laptop {
+    background: #0d1017;
+    border: 1px solid rgb(255 255 255 / 0.14);
+    border-radius: 1.75rem 1.75rem 0.625rem 0.625rem;
+    padding: clamp(0.375rem, 1.2vw, 1.125rem);
+    box-shadow: 0 40px 80px rgb(15 23 42 / 0.28), 0 10px 24px rgb(15 23 42 / 0.16);
+  }
+
+  .nrn-laptop-base {
+    height: 1.125rem;
+    border-radius: 0 0 0.875rem 0.875rem;
+    background: linear-gradient(180deg, #cfd6e0, #9aa4b2);
+    box-shadow: 0 12px 28px rgb(15 23 42 / 0.18);
+  }
+
+  html.dark .nrn-laptop-base {
+    background: linear-gradient(180deg, #334155, #1e293b);
+  }
+
+  .nrn-tablet {
+    background: #0d1017;
+    border-radius: 1.5rem;
+    padding: 0.625rem;
+    box-shadow: 0 32px 64px rgb(15 23 42 / 0.24);
+  }
+
+  .nrn-feature-item {
+    position: relative;
+    border-top: 1px solid var(--nrn-line);
+    padding: 1.25rem 0 1.25rem 1.125rem;
+    transition: transform 300ms ease;
+  }
+
+  .nrn-feature-item::before {
+    content: "";
+    position: absolute;
+    left: 0;
+    top: 1.25rem;
+    width: 3px;
+    height: 0;
+    border-radius: 999px;
+    background: var(--nrn-coral);
+    transition: height 450ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  .nrn-feature-item:hover {
+    transform: translateX(4px);
+  }
+
+  .nrn-feature-item:hover::before {
+    height: calc(100% - 2.5rem);
+  }
+
+  .nrn-toggle-btn {
+    border-radius: 0.75rem;
+    padding: 0.625rem 1.25rem;
+    font-weight: 500;
+    color: var(--nrn-muted);
+    transition: background-color 200ms ease, color 200ms ease;
+  }
+
+  .nrn-toggle-btn[aria-pressed="true"] {
+    background: var(--nrn-primary);
+    color: var(--nrn-on-primary);
+  }
+
+  .nrn-plan[data-recommended="true"] {
+    outline: 2px solid var(--nrn-coral);
+    outline-offset: -2px;
+  }
+
+  /* Accordion built on native details, so it works without scripts. */
+  .nrn-faq {
+    border-bottom: 1px solid var(--nrn-line);
+    interpolate-size: allow-keywords;
+  }
+
+  .nrn-faq::details-content {
+    height: 0;
+    overflow: hidden;
+    transition: height 300ms ease, content-visibility 300ms allow-discrete;
+  }
+
+  .nrn-faq[open]::details-content {
+    height: auto;
+  }
+
+  .nrn-faq-q {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    padding: 1.25rem 0;
+    cursor: pointer;
+    list-style: none;
+    font-weight: 500;
+  }
+
+  .nrn-faq-q::-webkit-details-marker {
+    display: none;
+  }
+
+  .nrn-faq-plus {
+    display: inline-flex;
+    flex-shrink: 0;
+    align-items: center;
+    justify-content: center;
+    width: 2rem;
+    height: 2rem;
+    border-radius: 999px;
+    background: var(--nrn-soft);
+    font-size: 1.25rem;
+    transition: transform 250ms ease, background-color 250ms ease;
+  }
+
+  .nrn-faq[open] .nrn-faq-plus {
+    transform: rotate(45deg);
+    background: var(--nrn-coral);
+    color: #ffffff;
+  }
+
+  .nrn-faq-a {
+    padding-bottom: 1.25rem;
+    line-height: 1.55;
+    color: var(--nrn-muted);
+  }
+}
+
+@keyframes nrn-float {
+  50% {
+    transform: translateY(-10px);
+  }
+}
+
+@keyframes nrn-rise {
+  from {
+    opacity: 0;
+    transform: translateY(24px);
+  }
+}
+
+@keyframes nrn-ticker {
+  to {
+    transform: translateX(-50%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .nrn-float,
+  .nrn-rise,
+  .nrn-ticker-track {
+    animation: none !important;
+  }
+
+  .nrn-lift:hover,
+  .nrn-feature-item:hover {
+    transform: none;
+  }
+}

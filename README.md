@@ -116,7 +116,7 @@ php artisan migrate --seed
 | Run the full test suite | `php artisan test --compact` |
 
 Tests run against the `nrn_connect_test` database only. The configuration in
-`phpunit.xml` forces this database, and `tests/Pest.php` stops the run if any
+`phpunit.xml` forces this database, and `tests/TestCase.php` stops the run if any
 connection resolves to another database.
 
 ### Background Processing
