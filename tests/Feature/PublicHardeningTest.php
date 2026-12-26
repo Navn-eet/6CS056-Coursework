@@ -6,8 +6,11 @@ use App\Models\SubscriptionPlan;
 use App\Models\SupportTicket;
 use App\Models\User;
 use Database\Seeders\PublicSiteSeeder;
+use Illuminate\Contracts\Http\Kernel;
 use Illuminate\Foundation\Testing\DatabaseMigrations;
+use Illuminate\Http\Middleware\TrustHosts;
 use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Schema;
@@ -296,4 +299,81 @@ test('forwarded client IPs are trusted only from proxies listed in TRUSTED_PROXI
         unset($_ENV['TRUSTED_PROXIES'], $_SERVER['TRUSTED_PROXIES']);
         putenv('TRUSTED_PROXIES');
     }
+});
+
+test('a huge announcements page number shows the last page', function () {
+    for ($i = 1; $i <= 11; $i++) {
+        Announcement::create([
+            'title' => "Paged notice {$i}",
+            'body' => "Body for paged notice {$i}",
+            'type' => 'general',
+            'audience' => 'public',
+            'is_active' => true,
+            'published_at' => now()->subHours($i),
+            'expires_at' => null,
+        ]);
+    }
+
+    $this->get('/announcements?page=9223372036854775807')
+        ->assertOk()
+        ->assertSee('Paged notice 11')
+        ->assertDontSee('Paged notice 10');
+});
+
+test('an empty announcements list still returns 200 for a huge page number', function () {
+    $this->get('/announcements?page=9223372036854775807')->assertOk();
+});
+
+test('a withdrawn notice is gone from the home and announcements pages despite a stale cache entry', function () {
+    $announcement = Announcement::create([
+        'title' => 'Withdrawn notice',
+        'body' => 'Body for withdrawn notice',
+        'type' => 'general',
+        'audience' => 'public',
+        'is_active' => true,
+        'published_at' => now()->subHour(),
+        'expires_at' => null,
+    ]);
+
+    $stale = [$announcement->fresh()->getAttributes()];
+
+    DB::table('announcements')->where('id', $announcement->id)->update(['audience' => 'owners']);
+
+    Cache::put('public.announcements.active', $stale, 600);
+
+    $this->get('/')->assertOk()->assertDontSee('Withdrawn notice');
+    $this->get('/announcements')->assertOk()->assertDontSee('Withdrawn notice');
+});
+
+test('legal pages send Vary Accept on HTML and JSON responses', function () {
+    $this->get('/legal/privacy')
+        ->assertOk()
+        ->assertHeader('Vary', 'Accept');
+
+    $this->getJson('/legal/privacy')
+        ->assertOk()
+        ->assertHeader('Vary', 'Accept');
+});
+
+test('trusted hosts are limited to the APP_URL host and its subdomains', function () {
+    config(['app.url' => 'https://nrn.example.test']);
+
+    expect(app(Kernel::class)->hasMiddleware(TrustHosts::class))->toBeTrue();
+
+    $patterns = array_filter((new TrustHosts(app()))->hosts());
+
+    expect($patterns)->toHaveCount(1);
+
+    $matches = fn (string $host) => preg_match('{'.array_values($patterns)[0].'}i', $host) === 1;
+
+    expect($matches('nrn.example.test'))->toBeTrue()
+        ->and($matches('www.nrn.example.test'))->toBeTrue()
+        ->and($matches('evil.test'))->toBeFalse()
+        ->and($matches('nrn.example.test.evil.test'))->toBeFalse();
+});
+
+test('the privacy policy discloses the IP address and user agent kept by sessions', function () {
+    $this->get('/legal/privacy')
+        ->assertOk()
+        ->assertSee('IP address and browser user agent');
 });
