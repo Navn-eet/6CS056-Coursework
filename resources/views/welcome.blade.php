@@ -2,7 +2,7 @@
     <div class="mx-auto w-full max-w-6xl px-4 pb-16">
 
     {{-- Hero --}}
-    <section id="top" aria-labelledby="hero-heading" class="grid items-center gap-12 py-12 lg:grid-cols-2 lg:py-20">
+    <section aria-labelledby="hero-heading" class="grid items-center gap-12 py-12 lg:grid-cols-2 lg:py-20">
         <div class="flex flex-col gap-6">
             <x-badge variant="accent" :dot="true" class="self-start">6CS056 Advanced Full Stack Development</x-badge>
 

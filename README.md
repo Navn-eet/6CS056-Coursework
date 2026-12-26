@@ -50,7 +50,7 @@ tests/          Pest feature and unit tests
 - PHP 8.4.1 or newer with the `pdo_mysql`, `mbstring`, `openssl`, `tokenizer`, `xml`, `ctype`,
   `json` and `fileinfo` extensions
 - Composer 2
-- Node.js 20 or newer with npm
+- Node.js 20.19+ or 22.12+ with npm
 - MySQL 8.4
 - Redis 7 (optional; the application falls back to the file cache without it)
 
@@ -74,7 +74,12 @@ CREATE DATABASE IF NOT EXISTS nrn_connect CHARACTER SET utf8mb4 COLLATE utf8mb4_
 CREATE DATABASE IF NOT EXISTS nrn_connect_test CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
 ```
 
-Then update `DB_USERNAME` and `DB_PASSWORD` in `.env` to match your MySQL credentials.
+Then update `DB_USERNAME` and `DB_PASSWORD` in `.env` to match your MySQL credentials. Finally, create the tables
+and load the seed data:
+
+```bash
+php artisan migrate --seed
+```
 
 ## Commands Reference
 

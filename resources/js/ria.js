@@ -34,14 +34,14 @@ function encodeBody(body, headers) {
 }
 
 function parseBody(text) {
-    if (!text) {
+    if (!text.trim()) {
         return null;
     }
 
     try {
         return JSON.parse(text);
     } catch {
-        return null;
+        return undefined;
     }
 }
 
@@ -63,10 +63,24 @@ export async function request(url, options = {}) {
         return result({ status: 0, errors: { body: ['The request body could not be encoded.'] } });
     }
 
+    let target;
+
+    try {
+        target = new URL(url, window.location.href);
+    } catch {
+        target = null;
+    }
+
+    // The CSRF token must never leave this application.
+    if (!target || target.origin !== window.location.origin) {
+        return result({ errors: { network: ['Only requests to this application are allowed.'] } });
+    }
+
     let response;
 
     try {
-        response = await fetch(url, {
+        response = await fetch(target.href, {
+            mode: 'same-origin',
             method: verb,
             headers,
             body: verb === 'GET' || verb === 'HEAD' ? undefined : payload,
@@ -81,12 +95,24 @@ export async function request(url, options = {}) {
         return result({ status: 0, errors: { network: [NETWORK_ERROR_MESSAGE] } });
     }
 
-    let data = null;
+    const { status } = response;
+    let text;
 
     try {
-        data = parseBody(await response.text());
-    } catch {
-        data = null;
+        text = await response.text();
+    } catch (error) {
+        if (error && error.name === 'AbortError') {
+            return result({ status, aborted: true });
+        }
+
+        return result({ status, errors: { network: [NETWORK_ERROR_MESSAGE] } });
+    }
+
+    // null for an empty body, undefined when the body is not valid JSON.
+    const data = parseBody(text);
+
+    if (response.ok && data === undefined) {
+        return result({ status, errors: { general: ['The server sent an unreadable response.'] } });
     }
 
     if (response.ok) {
@@ -97,7 +123,7 @@ export async function request(url, options = {}) {
         general: [(data && data.message) || `The request failed with status ${response.status}.`],
     };
 
-    return result({ status: response.status, data, errors });
+    return result({ status, data: data ?? null, errors });
 }
 
 export function getJson(url, options = {}) {

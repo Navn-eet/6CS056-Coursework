@@ -162,7 +162,7 @@
             {{-- Frameless floating top bar --}}
             <header class="flex flex-wrap items-center justify-between gap-4 px-4 pb-2 pt-6 sm:px-6">
                 <div class="flex min-w-0 flex-wrap items-center gap-2">
-                    <button type="button" data-sidebar-mode="expanded" class="{{ $round }}" aria-label="Open sidebar" title="Open sidebar">
+                    <button type="button" data-sidebar-mode="expanded" aria-controls="app-sidebar" aria-expanded="false" class="{{ $round }}" aria-label="Open sidebar" title="Open sidebar">
                         <span class="material-symbols-outlined text-[20px]!" aria-hidden="true">dock_to_right</span>
                     </button>
                     <nav aria-label="View navigation" class="flex min-w-0 flex-wrap items-center gap-1">
@@ -193,13 +193,7 @@
                         <span class="material-symbols-outlined hidden! text-[20px]! dark:inline-block!" aria-hidden="true">light_mode</span>
                     </button>
 
-                    @isset($notifications)
-                        {{ $notifications }}
-                    @else
-                        <button type="button" class="{{ $round }}" aria-label="Notifications">
-                            <span class="material-symbols-outlined text-[20px]!" aria-hidden="true">notifications</span>
-                        </button>
-                    @endisset
+                    {{ $notifications ?? '' }}
                 </div>
             </header>
 

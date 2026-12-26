@@ -1,22 +1,15 @@
 <?php
 
-use Illuminate\Support\Facades\DB;
 use Tests\TestCase;
 
 /*
 |--------------------------------------------------------------------------
-| Test Case and Database Guard
+| Test Case
 |--------------------------------------------------------------------------
 |
-| Feature tests boot the Laravel application through the shared TestCase.
-| The guard runs before any test body, so no migration or refresh can reach
-| the main application database (nrn_connect).
+| Feature tests boot the application through the shared TestCase, which
+| refuses to run against anything but the isolated test database.
 |
 */
 
-pest()->extend(TestCase::class)
-    ->beforeEach(function () {
-        expect(config('database.default'))->toBe('mysql');
-        expect(DB::connection()->getDatabaseName())->toBe('nrn_connect_test');
-    })
-    ->in('Feature');
+pest()->extend(TestCase::class)->in('Feature');

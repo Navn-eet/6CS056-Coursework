@@ -36,6 +36,15 @@
   --color-info-strong: var(--nrn-info-strong);
 }
 
+/* Chart series colours, always emitted so scripts can read them. */
+@theme static {
+  --color-chart-coral: #F97316;
+  --color-chart-yellow: #FACC15;
+  --color-chart-emerald: #10B981;
+  --color-chart-blue: #60A5FA;
+  --color-chart-violet: #6D4AFF;
+}
+
 /* Light polarity (default) */
 :root {
   --nrn-canvas: #F3F4F7;
@@ -62,7 +71,6 @@
   --nrn-info-soft: #DBEAFE;
   --nrn-info-strong: #1E3A8A;
 
-  --sidebar-w: 0px;
   color-scheme: light;
 }
 
@@ -182,18 +190,6 @@ html.dark {
 
   /* Desktop: persistent sidebar in three states. Default with nothing stored is expanded. */
   @media (min-width: 1024px) {
-    :root {
-      --sidebar-w: 256px;
-    }
-
-    html[data-sidebar="rail"] {
-      --sidebar-w: 72px;
-    }
-
-    html[data-sidebar="closed"] {
-      --sidebar-w: 0px;
-    }
-
     #app-sidebar {
       position: sticky;
       top: 0;

@@ -46,11 +46,11 @@
 
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Kaushan+Script&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Kaushan+Script&family=Plus+Jakarta+Sans:wght@500;600;700;800&family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200&display=swap" rel="stylesheet">
 
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
-<body class="min-h-screen bg-[#F4F7FB] font-sans text-ink antialiased dark:bg-[#0B0D12]">
+<body id="top" class="min-h-screen bg-[#F4F7FB] font-sans text-ink antialiased dark:bg-[#0B0D12]">
 
     <a href="#main-content" class="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-full focus:bg-primary focus:px-4 focus:py-2 focus:text-on-primary">
         Skip to content
@@ -66,6 +66,17 @@
                 <a href="{{ $href }}" class="rounded whitespace-nowrap transition-opacity hover:opacity-55 {{ $focus }}">{{ $label }}</a>
             @endforeach
         </nav>
+
+        <details class="pointer-events-auto relative md:hidden">
+            <summary class="{{ $frost }} cursor-pointer list-none px-3 text-ink {{ $focus }}" aria-label="Menu">
+                <span class="material-symbols-outlined" aria-hidden="true">menu</span>
+            </summary>
+            <nav aria-label="Primary mobile" class="absolute right-0 top-16 flex w-48 flex-col rounded-2xl border border-line bg-surface p-2 shadow-lg">
+                @foreach ($links as $label => $href)
+                    <a href="{{ $href }}" class="rounded-xl px-3 py-2 text-ink hover:bg-soft {{ $focus }}">{{ $label }}</a>
+                @endforeach
+            </nav>
+        </details>
 
         <div class="{{ $frost }} pointer-events-auto gap-2 px-2 text-sm text-ink sm:gap-3 sm:pl-3 sm:text-base">
             <button type="button" data-theme-toggle class="inline-flex size-9 items-center justify-center rounded-[10px] bg-[#808A9E]/15 hover:bg-[#808A9E]/25 {{ $focus }}" aria-label="Toggle dark mode">

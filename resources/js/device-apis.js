@@ -92,7 +92,19 @@ function isDraftable(field) {
         return false;
     }
 
+    if (field.hasAttribute('data-no-draft') || isSensitive(field)) {
+        return false;
+    }
+
     return !SKIPPED_INPUT_TYPES.includes(field.type);
+}
+
+/** Credentials, one-time codes and card details, whatever the input type. */
+function isSensitive(field) {
+    return (field.getAttribute('autocomplete') || '')
+        .toLowerCase()
+        .split(/\s+/)
+        .some((token) => token.endsWith('-password') || token === 'one-time-code' || token.startsWith('cc-'));
 }
 
 function collect(form) {
@@ -112,6 +124,8 @@ function collect(form) {
         } else if (field.type === 'radio') {
             if (field.checked) {
                 values[field.name] = field.value;
+            } else {
+                values[field.name] ??= null;
             }
         } else if (field.type === 'select-multiple') {
             values[field.name] = Array.from(field.selectedOptions, (option) => option.value);
@@ -259,17 +273,23 @@ export const theme = {
 function applySidebar(mode) {
     root().dataset.sidebar = mode;
 
-    const sidebar = document.getElementById('app-sidebar');
+    const panel = document.getElementById('app-sidebar');
 
-    if (sidebar) {
+    if (panel) {
         // Desktop: only `closed` hides the sidebar. Mobile: only `expanded` shows the drawer.
-        sidebar.inert = isDesktop() ? mode === 'closed' : mode !== 'expanded';
+        panel.inert = isDesktop() ? mode === 'closed' : mode !== 'expanded';
     }
 
-    document.querySelectorAll('[data-sidebar-mode]').forEach((control) => {
+    document.querySelectorAll('[data-sidebar-mode]:not([aria-controls])').forEach((control) => {
         control.setAttribute('aria-pressed', String(control.dataset.sidebarMode === mode));
     });
+
+    document.querySelectorAll('[aria-controls="app-sidebar"]').forEach((control) => {
+        control.setAttribute('aria-expanded', String(Boolean(panel) && !panel.inert));
+    });
 }
+
+let drawerOpener = null;
 
 export const sidebar = {
     current() {
@@ -294,8 +314,22 @@ export const sidebar = {
             return false;
         }
 
+        const panel = document.getElementById('app-sidebar');
+        const active = document.activeElement;
+        // Read before applying: making the drawer inert drops its focus.
+        const hadFocus = Boolean(panel && panel.contains(active));
+
         applySidebar(mode);
         storage.set(SIDEBAR_KEY, mode);
+
+        if (panel && !isDesktop()) {
+            if (mode === 'expanded') {
+                drawerOpener = active;
+                panel.querySelector('[data-sidebar-mode="closed"]')?.focus();
+            } else if (hadFocus) {
+                drawerOpener?.focus();
+            }
+        }
 
         return true;
     },
