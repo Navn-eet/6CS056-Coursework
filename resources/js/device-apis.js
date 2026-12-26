@@ -221,11 +221,18 @@ export const drafts = {
 
         form.addEventListener('input', save);
         form.addEventListener('change', save);
-        form.addEventListener('submit', () => drafts.clear(key));
+        // Contact forms clear their draft only after the server confirms the enquiry (public.js).
+        form.addEventListener('submit', () => {
+            if (!form.hasAttribute('data-contact-form')) {
+                drafts.clear(key);
+            }
+        });
     },
 };
 
 /* ---------- Theme ---------- */
+
+let themeSwitchTimer = null;
 
 function applyTheme(mode) {
     root().classList.toggle('dark', mode === 'dark');
@@ -262,7 +269,15 @@ export const theme = {
     toggle() {
         const next = theme.current() === 'dark' ? 'light' : 'dark';
 
+        clearTimeout(themeSwitchTimer);
+        document.documentElement.classList.add('nrn-theme-switching');
+
         theme.set(next);
+
+        themeSwitchTimer = setTimeout(() => {
+            document.documentElement.classList.remove('nrn-theme-switching');
+            themeSwitchTimer = null;
+        }, 160);
 
         return next;
     },
@@ -315,7 +330,8 @@ export const sidebar = {
         return mode;
     },
 
-    setMode(mode) {
+    /** `trigger` is the sidebar control that was activated; it receives focus back when the drawer closes. */
+    setMode(mode, trigger = null) {
         if (!SIDEBAR_MODES.includes(mode)) {
             return false;
         }
@@ -330,8 +346,8 @@ export const sidebar = {
 
         if (panel && !isDesktop()) {
             if (mode === 'expanded') {
-                // Remember the control that opened the drawer; body or a drawer control is not an opener.
-                drawerOpener = active && active !== document.body && !panel.contains(active) ? active : null;
+                // A drawer control is not an opener; without a trigger the toolbar fallback is used on close.
+                drawerOpener = trigger && !panel.contains(trigger) ? trigger : null;
                 panel.querySelector('[data-sidebar-mode="closed"]')?.focus();
             } else if (hadFocus) {
                 const returnTo = drawerOpener?.isConnected ? drawerOpener : reopenControl(panel);

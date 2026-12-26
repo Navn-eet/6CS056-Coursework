@@ -1,17 +1,49 @@
-<form data-contact-form data-draft-key="contact-enquiry" method="POST" action="{{ route('public.contact.store') }}" novalidate class="space-y-5">
+<form class="contact-card" data-contact-form data-draft-key="contact-enquiry" method="POST" action="{{ route('public.contact.store') }}" novalidate>
     @csrf
 
-    <p data-form-status aria-live="polite" class="text-sm text-success-strong">{{ session('success') }}</p>
+    <h3 class="contact-title">Still have questions? Contact us</h3>
+    <p class="contact-sub">Tell us about your portfolio and our onboarding team will follow up.</p>
 
-    <x-form-input name="name" id="contact-name" label="Full name" autocomplete="name" required />
+    <div class="contact-row">
+        <div>
+            <label for="contact-name" class="sr-only">Full name</label>
+            <input type="text" class="contact-input" id="contact-name" name="name" value="{{ old('name') }}" placeholder="Full name" autocomplete="name" required @error('name') aria-invalid="true" aria-describedby="contact-name-error" @enderror>
+            @error('name')
+                <p class="field-error" id="contact-name-error">{{ $message }}</p>
+            @enderror
+        </div>
 
-    <x-form-input name="email" id="contact-email" type="email" label="Email address" autocomplete="email" required />
+        <div>
+            <label for="contact-email" class="sr-only">Work email</label>
+            <input type="email" class="contact-input" id="contact-email" name="email" value="{{ old('email') }}" placeholder="Work email" autocomplete="email" required @error('email') aria-invalid="true" aria-describedby="contact-email-error" @enderror>
+            @error('email')
+                <p class="field-error" id="contact-email-error">{{ $message }}</p>
+            @enderror
+        </div>
+    </div>
 
-    <x-form-select name="category" id="contact-category" label="Category" :options="$categories" :value="$category ?? ''" required />
+    <label for="contact-category" class="sr-only">Category</label>
+    <select class="contact-select" id="contact-category" name="category" required @error('category') aria-invalid="true" aria-describedby="contact-category-error" @enderror>
+        @foreach ($categories as $slug => $label)
+            <option value="{{ $slug }}" @selected((string) $slug === (string) old('category', $category ?? ''))>{{ $label }}</option>
+        @endforeach
+    </select>
+    @error('category')
+        <p class="field-error" id="contact-category-error">{{ $message }}</p>
+    @enderror
 
-    <x-form-input name="subject" id="contact-subject" label="Subject" :value="$subject ?? ''" required />
+    <label for="contact-subject" class="sr-only">Subject</label>
+    <input type="text" class="contact-input" id="contact-subject" name="subject" value="{{ old('subject', $subject ?? '') }}" placeholder="Subject" required @error('subject') aria-invalid="true" aria-describedby="contact-subject-error" @enderror>
+    @error('subject')
+        <p class="field-error" id="contact-subject-error">{{ $message }}</p>
+    @enderror
 
-    <x-form-textarea name="message" id="contact-message" label="Message" rows="6" required />
+    <label for="contact-message" class="sr-only">Message</label>
+    <textarea class="contact-textarea" id="contact-message" name="message" placeholder="Tell us how we can help..." required @error('message') aria-invalid="true" aria-describedby="contact-message-error" @enderror>{{ old('message') }}</textarea>
+    @error('message')
+        <p class="field-error" id="contact-message-error">{{ $message }}</p>
+    @enderror
 
-    <x-button type="submit" variant="primary">Send enquiry</x-button>
+    <button type="submit" class="contact-submit">Send message</button>
+    <p class="contact-status show" data-form-status role="status">{{ session('success') }}</p>
 </form>

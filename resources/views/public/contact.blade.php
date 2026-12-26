@@ -22,8 +22,6 @@
             @endif
         </div>
 
-        <x-card>
-            @include('public.partials.contact-form')
-        </x-card>
+        @include('public.partials.contact-form')
     </section>
 </x-layouts.public>

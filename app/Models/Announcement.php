@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Support\SafeCache;
 use Database\Factories\AnnouncementFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Builder;
@@ -31,6 +32,17 @@ class Announcement extends Model
     /** @use HasFactory<AnnouncementFactory> */
     use HasFactory;
 
+    /** Cache key for the active public announcements. Publish and expiry times are checked after the cache read. */
+    public const PUBLIC_CACHE_KEY = 'public.announcements.active';
+
+    protected static function booted(): void
+    {
+        $forgetPublicCache = static fn () => SafeCache::forget(self::PUBLIC_CACHE_KEY);
+
+        static::saved($forgetPublicCache);
+        static::deleted($forgetPublicCache);
+    }
+
     /**
      * Get the attributes that should be cast.
      *
@@ -43,6 +55,26 @@ class Announcement extends Model
             'published_at' => 'datetime',
             'expires_at' => 'datetime',
         ];
+    }
+
+    /**
+     * Limit the query to active public announcements, without the time window.
+     */
+    public function scopeActivePublic(Builder $query): void
+    {
+        $query->where('audience', 'public')->where('is_active', true);
+    }
+
+    /**
+     * Whether this announcement is published and not expired at the given moment.
+     */
+    public function isLive(?Carbon $at = null): bool
+    {
+        $at ??= now();
+
+        return $this->published_at !== null
+            && $this->published_at->lessThanOrEqualTo($at)
+            && ($this->expires_at === null || $this->expires_at->greaterThan($at));
     }
 
     /**

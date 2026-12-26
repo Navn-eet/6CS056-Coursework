@@ -8,9 +8,14 @@ use App\Models\Faq;
 use App\Models\SubscriptionPlan;
 use App\Models\SupportTicket;
 use App\Models\SystemSetting;
+use App\Support\SafeCache;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
+use Illuminate\Pagination\LengthAwarePaginator;
+use Illuminate\Pagination\Paginator;
+use Illuminate\Support\Collection;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 
@@ -37,12 +42,15 @@ class PublicSiteController extends Controller
         'security' => 'Security',
     ];
 
+    /** Lifetime in seconds of the cached public plan, FAQ and announcement lists. */
+    public const PUBLIC_CACHE_TTL = 600;
+
     public function home(): View
     {
         return view('public.home', [
-            'plans' => SubscriptionPlan::active()->ordered()->get(),
-            'faqs' => Faq::active()->ordered()->limit(5)->get(),
-            'announcements' => Announcement::visiblePublic()->latest('published_at')->limit(3)->get(),
+            'plans' => $this->activePlans(),
+            'faqs' => $this->activeFaqs()->take(5)->values(),
+            'announcements' => $this->liveAnnouncements()->take(3)->values(),
             'categories' => ContactEnquiryRequest::CATEGORIES,
         ]);
     }
@@ -63,15 +71,15 @@ class PublicSiteController extends Controller
     public function pricing(): View
     {
         return view('public.pricing', [
-            'plans' => SubscriptionPlan::active()->ordered()->get(),
-            'faqs' => Faq::active()->category('subscription')->ordered()->get(),
+            'plans' => $this->activePlans(),
+            'faqs' => $this->activeFaqs()->where('category', 'subscription')->values(),
         ]);
     }
 
     public function faqs(): View
     {
         return view('public.faqs', [
-            'faqs' => Faq::active()->ordered()->limit(50)->get(),
+            'faqs' => $this->activeFaqs()->take(50)->values(),
             'categories' => self::FAQ_CATEGORIES,
         ]);
     }
@@ -95,9 +103,38 @@ class PublicSiteController extends Controller
 
     public function announcements(): View
     {
+        $live = $this->liveAnnouncements();
+        $page = LengthAwarePaginator::resolveCurrentPage();
+
         return view('public.announcements', [
-            'announcements' => Announcement::visiblePublic()->latest('published_at')->paginate(10),
+            'announcements' => (new LengthAwarePaginator(
+                $live->forPage($page, 10)->values(),
+                $live->count(),
+                10,
+                $page,
+            ))->withPath(Paginator::resolveCurrentPath()),
         ]);
+    }
+
+    public function sitemap(): Response
+    {
+        $urls = [
+            route('home'),
+            route('public.about'),
+            route('public.features'),
+            route('public.pricing'),
+            route('public.faqs'),
+            route('public.announcements'),
+            route('public.contact'),
+        ];
+
+        foreach (array_keys(self::LEGAL_PAGES) as $page) {
+            $urls[] = route('public.legal', $page);
+        }
+
+        return response()
+            ->view('public.sitemap', ['urls' => $urls])
+            ->header('Content-Type', 'application/xml');
     }
 
     public function contact(Request $request): View
@@ -133,5 +170,46 @@ class PublicSiteController extends Controller
             'title' => self::LEGAL_PAGES[$page],
             'pages' => self::LEGAL_PAGES,
         ]);
+    }
+
+    /**
+     * @return Collection<int, SubscriptionPlan>
+     */
+    private function activePlans(): Collection
+    {
+        $rows = SafeCache::remember(SubscriptionPlan::PUBLIC_CACHE_KEY, self::PUBLIC_CACHE_TTL, fn (): array => SubscriptionPlan::active()->ordered()->get()
+            ->map(fn (SubscriptionPlan $plan): array => $plan->getAttributes())
+            ->all());
+
+        return SubscriptionPlan::hydrate($rows);
+    }
+
+    /**
+     * @return Collection<int, Faq>
+     */
+    private function activeFaqs(): Collection
+    {
+        $rows = SafeCache::remember(Faq::PUBLIC_CACHE_KEY, self::PUBLIC_CACHE_TTL, fn (): array => Faq::active()->ordered()->get()
+            ->map(fn (Faq $faq): array => $faq->getAttributes())
+            ->all());
+
+        return Faq::hydrate($rows);
+    }
+
+    /**
+     * Cached rows are filtered by publish and expiry time after the cache read, so scheduled
+     * and expired notices stay correct without waiting for the cache to expire.
+     *
+     * @return Collection<int, Announcement>
+     */
+    private function liveAnnouncements(): Collection
+    {
+        $rows = SafeCache::remember(Announcement::PUBLIC_CACHE_KEY, self::PUBLIC_CACHE_TTL, fn (): array => Announcement::activePublic()->latest('published_at')->get()
+            ->map(fn (Announcement $announcement): array => $announcement->getAttributes())
+            ->all());
+
+        return Announcement::hydrate($rows)
+            ->filter(fn (Announcement $announcement): bool => $announcement->isLive())
+            ->values();
     }
 }

@@ -80,7 +80,7 @@
 
     <section class="mx-auto w-full max-w-6xl px-6 pb-24 pt-8 lg:px-10" aria-labelledby="subscription-faq-heading">
         <h2 id="subscription-faq-heading" class="font-display text-2xl font-semibold tracking-tight text-ink">Subscription questions</h2>
-        <div class="mt-8">
+        <div class="faq-list mt-8">
             @include('public.partials.faq-list')
         </div>
     </section>

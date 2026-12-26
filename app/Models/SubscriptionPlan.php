@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Support\SafeCache;
 use Database\Factories\SubscriptionPlanFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Builder;
@@ -37,6 +38,17 @@ class SubscriptionPlan extends Model
 {
     /** @use HasFactory<SubscriptionPlanFactory> */
     use HasFactory;
+
+    /** Cache key for the active plans read by the public site. */
+    public const PUBLIC_CACHE_KEY = 'public.subscription-plans.active';
+
+    protected static function booted(): void
+    {
+        $forgetPublicCache = static fn () => SafeCache::forget(self::PUBLIC_CACHE_KEY);
+
+        static::saved($forgetPublicCache);
+        static::deleted($forgetPublicCache);
+    }
 
     /**
      * Get the attributes that should be cast.

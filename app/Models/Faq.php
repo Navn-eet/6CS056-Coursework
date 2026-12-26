@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Support\SafeCache;
 use Database\Factories\FaqFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Builder;
@@ -26,6 +27,17 @@ class Faq extends Model
 {
     /** @use HasFactory<FaqFactory> */
     use HasFactory;
+
+    /** Cache key for the active FAQs read by the public site. */
+    public const PUBLIC_CACHE_KEY = 'public.faqs.active';
+
+    protected static function booted(): void
+    {
+        $forgetPublicCache = static fn () => SafeCache::forget(self::PUBLIC_CACHE_KEY);
+
+        static::saved($forgetPublicCache);
+        static::deleted($forgetPublicCache);
+    }
 
     /**
      * Get the attributes that should be cast.

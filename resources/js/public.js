@@ -1,5 +1,6 @@
 /**
- * Public website behaviour: billing toggle, unit slider, FAQ live search and the
+ * Public website behaviour: header compact-on-scroll, the triple-dot navigation
+ * menu, billing toggle, unit slider, FAQ accordion and live search, and the
  * async contact form. Each feature is a no-op when its root element is absent.
  *
  * Called by app.js once window.NRN is set and form drafts are bound.
@@ -10,12 +11,67 @@ const BILLING_KEY = 'nrn.billing';
 const BILLING_MODES = ['monthly', 'yearly'];
 const SEARCH_DEBOUNCE_MS = 250;
 const CONTACT_DRAFT_KEY = 'contact-enquiry';
+const COMPACT_HEADER_OFFSET = 40;
 
 export function initPublic() {
+    initHeader();
     initBilling();
     initUnitSlider();
+    initFaqAccordion();
     initFaqSearch();
     initContactForm();
+}
+
+/* ---------- Header ---------- */
+
+function initHeader() {
+    const header = document.getElementById('site-header');
+
+    if (header) {
+        const syncHeader = () => {
+            header.classList.toggle('compact', window.scrollY > COMPACT_HEADER_OFFSET);
+        };
+
+        syncHeader();
+        window.addEventListener('scroll', syncHeader, { passive: true });
+    }
+
+    const moreButton = document.getElementById('more-btn');
+    const navMenu = document.getElementById('nav-menu');
+
+    if (!moreButton || !navMenu) {
+        return;
+    }
+
+    const setMenuOpen = (open) => {
+        navMenu.classList.toggle('open', open);
+        moreButton.setAttribute('aria-expanded', String(open));
+    };
+
+    moreButton.addEventListener('click', () => {
+        setMenuOpen(!navMenu.classList.contains('open'));
+    });
+
+    navMenu.querySelectorAll('a').forEach((link) => {
+        link.addEventListener('click', () => setMenuOpen(false));
+    });
+
+    document.addEventListener('click', (event) => {
+        if (
+            navMenu.classList.contains('open')
+            && !navMenu.contains(event.target)
+            && !moreButton.contains(event.target)
+        ) {
+            setMenuOpen(false);
+        }
+    });
+
+    document.addEventListener('keydown', (event) => {
+        if (event.key === 'Escape' && navMenu.classList.contains('open')) {
+            setMenuOpen(false);
+            moreButton.focus();
+        }
+    });
 }
 
 /* ---------- Billing toggle ---------- */
@@ -77,27 +133,31 @@ function initUnitSlider() {
 
     const update = () => {
         const units = Number(slider.value);
-        let picked = false;
 
         // The first plan in DOM order whose limit is unlimited (empty) or covers the units.
-        plans.forEach((plan) => {
+        const recommended = plans.find((plan) => {
             const limit = plan.dataset.maxUnits ?? '';
-            const isRecommended = !picked && (limit === '' || Number(limit) >= units);
 
-            picked = picked || isRecommended;
-            plan.dataset.recommended = String(isRecommended);
+            return limit === '' || Number(limit) >= units;
+        }) ?? null;
+
+        // The badge follows the recommendation; featured card styling is left to the markup.
+        plans.forEach((plan) => {
+            const badge = plan.querySelector('[data-plan-badge]');
+
+            if (badge) {
+                badge.hidden = plan !== recommended;
+            }
         });
 
         if (output) {
-            output.textContent = String(units);
+            output.textContent = `${units} units`;
         }
 
         if (recommendation) {
-            const plan = plans.find((candidate) => candidate.dataset.recommended === 'true');
-
-            recommendation.textContent = plan
-                ? `Recommended for ${units} units: ${plan.dataset.planName}.`
-                : `No standard plan covers ${units} units. Contact us for a custom plan.`;
+            recommendation.textContent = recommended
+                ? `Recommended: ${recommended.dataset.planName}`
+                : 'Contact us for a custom plan';
         }
     };
 
@@ -105,32 +165,67 @@ function initUnitSlider() {
     update();
 }
 
+/* ---------- FAQ accordion ---------- */
+
+/** Keeps data-open in step with each item and lets only one item in a list stay open. */
+function initFaqAccordion() {
+    document.addEventListener('toggle', (event) => {
+        const item = event.target;
+
+        if (!(item instanceof HTMLDetailsElement) || !item.classList.contains('faq-item')) {
+            return;
+        }
+
+        item.dataset.open = String(item.open);
+
+        if (!item.open) {
+            return;
+        }
+
+        item.parentElement?.querySelectorAll(':scope > details.faq-item').forEach((sibling) => {
+            if (sibling !== item && sibling.open) {
+                sibling.open = false;
+            }
+        });
+    }, true);
+}
+
 /* ---------- FAQ live search ---------- */
 
-function buildFaq(faq) {
+function buildFaq(faq, index) {
     const details = document.createElement('details');
-    details.className = 'nrn-faq';
+    const isFirst = index === 0;
+
+    details.className = 'faq-item';
+    details.dataset.open = String(isFirst);
+    details.open = isFirst;
 
     const summary = document.createElement('summary');
-    summary.className = 'nrn-faq-q';
+    summary.className = 'faq-q';
+
+    const left = document.createElement('span');
+    left.className = 'faq-q-left';
+
+    const number = document.createElement('span');
+    number.className = 'faq-num';
+    number.textContent = String(index + 1).padStart(2, '0');
 
     const question = document.createElement('span');
     question.textContent = faq.question;
 
+    left.append(number, question);
+
     const plus = document.createElement('span');
-    plus.className = 'nrn-faq-plus';
+    plus.className = 'faq-plus';
     plus.setAttribute('aria-hidden', 'true');
     plus.textContent = '+';
 
-    summary.append(question, plus);
+    summary.append(left, plus);
 
     const body = document.createElement('div');
-    body.className = 'nrn-faq-a';
+    body.className = 'faq-a';
+    body.textContent = faq.answer;
 
-    const paragraph = document.createElement('p');
-    paragraph.textContent = faq.answer;
-
-    body.append(paragraph);
     details.append(summary, body);
 
     return details;
@@ -159,11 +254,21 @@ function initFaqSearch() {
     let controller = null;
     let timer = null;
 
-    async function search() {
+    // Any change makes the in-flight request stale at once, before the debounce starts.
+    function cancelPending() {
         controller?.abort();
-        controller = new AbortController();
+        controller = null;
+        sequence += 1;
+    }
 
-        const current = ++sequence;
+    async function search() {
+        cancelPending();
+
+        const current = sequence;
+        const pending = new AbortController();
+
+        controller = pending;
+
         const url = new URL(endpoint, window.location.href);
 
         url.searchParams.set('q', input.value.trim());
@@ -174,9 +279,9 @@ function initFaqSearch() {
 
         status.textContent = 'Searching...';
 
-        const response = await ria.getJson(url.href, { signal: controller.signal });
+        const response = await ria.getJson(url.href, { signal: pending.signal });
 
-        // Discard responses that were superseded by a newer search.
+        // Discard responses that were superseded by a newer change.
         if (current !== sequence || response.aborted) {
             return;
         }
@@ -190,13 +295,14 @@ function initFaqSearch() {
 
         const faqs = response.data.data;
 
-        results.replaceChildren(...faqs.map(buildFaq));
+        results.replaceChildren(...faqs.map((faq, index) => buildFaq(faq, index)));
         status.textContent = faqs.length === 0
             ? 'No questions match your search.'
             : `${faqs.length} ${faqs.length === 1 ? 'question' : 'questions'} found.`;
     }
 
     input.addEventListener('input', () => {
+        cancelPending();
         clearTimeout(timer);
         timer = setTimeout(search, SEARCH_DEBOUNCE_MS);
     });
@@ -221,19 +327,49 @@ function errorIdFor(control) {
     return `${control.id}-error`;
 }
 
+function describedByTokens(control) {
+    return (control.getAttribute('aria-describedby') || '').split(/\s+/).filter(Boolean);
+}
+
+function setDescribedByTokens(control, tokens) {
+    if (tokens.length > 0) {
+        control.setAttribute('aria-describedby', tokens.join(' '));
+    } else {
+        control.removeAttribute('aria-describedby');
+    }
+}
+
+function hideErrorNode(node) {
+    node.textContent = '';
+    node.hidden = true;
+}
+
+/** Clears the error nodes of a previous submit, server-rendered or script-built. Unrelated describedby ids stay. */
 function clearFieldErrors(form) {
+    for (const control of form.elements) {
+        if (!control.id) {
+            continue;
+        }
+
+        const id = errorIdFor(control);
+        const node = document.getElementById(id);
+
+        if (node) {
+            hideErrorNode(node);
+        }
+
+        const tokens = describedByTokens(control);
+
+        if (tokens.includes(id)) {
+            setDescribedByTokens(control, tokens.filter((token) => token !== id));
+        }
+    }
+
     form.querySelectorAll('[aria-invalid]').forEach((control) => {
         control.removeAttribute('aria-invalid');
-
-        if (control.getAttribute('aria-describedby') === errorIdFor(control)) {
-            control.removeAttribute('aria-describedby');
-        }
     });
 
-    form.querySelectorAll('[data-field-error]').forEach((node) => {
-        node.textContent = '';
-        node.hidden = true;
-    });
+    form.querySelectorAll('.field-error').forEach(hideErrorNode);
 }
 
 /** Shows the message under the control; returns false when no control matches the field name. */
@@ -250,8 +386,7 @@ function showFieldError(form, name, message) {
     if (!node) {
         node = document.createElement('p');
         node.id = id;
-        node.dataset.fieldError = '';
-        node.className = 'mt-1 text-sm text-coral';
+        node.className = 'field-error';
         control.insertAdjacentElement('afterend', node);
     }
 
@@ -259,9 +394,24 @@ function showFieldError(form, name, message) {
     node.hidden = false;
 
     control.setAttribute('aria-invalid', 'true');
-    control.setAttribute('aria-describedby', id);
+
+    const tokens = describedByTokens(control);
+
+    if (!tokens.includes(id)) {
+        tokens.push(id);
+    }
+
+    setDescribedByTokens(control, tokens);
 
     return true;
+}
+
+/** Success needs the 201 status and the message and reference the endpoint returns. */
+function isConfirmed(response) {
+    return response.ok
+        && response.status === 201
+        && typeof response.data?.message === 'string'
+        && typeof response.data?.reference_code === 'string';
 }
 
 function initContactForm() {
@@ -297,7 +447,7 @@ function initContactForm() {
 
         clearFieldErrors(form);
 
-        if (response.status === 201) {
+        if (isConfirmed(response)) {
             if (status) {
                 status.textContent = response.data.message;
             }

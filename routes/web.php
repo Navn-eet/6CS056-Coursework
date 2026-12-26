@@ -13,6 +13,7 @@ Route::controller(PublicSiteController::class)->group(function () {
         Route::get('/faqs', 'faqs')->name('faqs');
         Route::get('/api/public/faqs', 'searchFaqs')->name('faqs.search');
         Route::get('/announcements', 'announcements')->name('announcements');
+        Route::get('/sitemap.xml', 'sitemap')->name('sitemap');
         Route::get('/contact', 'contact')->name('contact');
         Route::post('/contact', 'storeContact')->middleware('throttle:10,1')->name('contact.store');
         Route::get('/legal/{page}', 'legal')

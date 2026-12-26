@@ -334,3 +334,244 @@ test('no public page contains the retired brand name', function () {
         expect(stripos($response->getContent(), $needle))->toBeFalse();
     }
 });
+
+test('home page renders the hero canvas and loads only self-hosted scripts and styles', function () {
+    $html = $this->get('/')
+        ->assertOk()
+        ->assertSee('id="hero-canvas"', false)
+        ->getContent();
+
+    expect($html)->not->toContain('importmap')
+        ->and($html)->toContain('type="module"');
+
+    $cdnHosts = [
+        'unpkg.com',
+        'esm.sh',
+        'cdnjs.cloudflare.com',
+        'cdn.jsdelivr.net',
+        'fonts.googleapis.com',
+        'fonts.gstatic.com',
+    ];
+
+    foreach ($cdnHosts as $host) {
+        expect($html)->not->toContain($host);
+    }
+});
+
+test('home pricing renders one price card per active plan from the database', function () {
+    $html = $this->get('/')->assertOk()->getContent();
+
+    expect(preg_match_all('/class="price-card[\s"]/', $html))->toBe(2)
+        ->and($html)->toContain('Starter Plan')
+        ->and($html)->toContain('Growth Plan')
+        ->and($html)->not->toContain('Retired Plan');
+});
+
+test('home FAQ renders each active question as a details faq-item', function () {
+    $html = $this->get('/')->assertOk()->getContent();
+
+    expect(preg_match_all('/<details class="faq-item"/', $html))->toBe(3)
+        ->and($html)->toContain('How do I register?')
+        ->and($html)->not->toContain('Retired onboarding question');
+});
+
+test('home page has exactly one contact form posting to the contact store route', function () {
+    $html = $this->get('/')->assertOk()->getContent();
+
+    $action = preg_quote(route('public.contact.store'), '/');
+
+    expect(substr_count($html, 'data-contact-form'))->toBe(1)
+        ->and(preg_match('/<form[^>]*data-contact-form[^>]*action="'.$action.'"/', $html))->toBe(1);
+});
+
+test('home page renders the announcements section with active public notices only', function () {
+    $this->get('/')
+        ->assertOk()
+        ->assertSee('id="announcements"', false)
+        ->assertSee('Scheduled maintenance window')
+        ->assertDontSee('Owner only billing notice');
+});
+
+test('home page renders the ticker pause control, footer status and legal column', function () {
+    $this->get('/')
+        ->assertOk()
+        ->assertSee('id="ticker-pause"', false)
+        ->assertSee('Website online')
+        ->assertSee('Legal');
+});
+
+test('the three landing images exist, are under 120 KB, and the home page renders them with dimensions and lazy loading', function () {
+    $html = $this->get('/')->assertOk()->getContent();
+
+    foreach ([1, 2, 3] as $index) {
+        $path = public_path("images/landing-{$index}.webp");
+        $src = asset("images/landing-{$index}.webp");
+
+        expect(file_exists($path))->toBeTrue()
+            ->and(filesize($path))->toBeLessThan(120 * 1024)
+            ->and(preg_match('/<img[^>]*src="'.preg_quote($src, '/').'"[^>]*>/', $html, $tag))->toBe(1)
+            ->and($tag[0])->toContain('width="')
+            ->and($tag[0])->toContain('height="')
+            ->and($tag[0])->toContain('loading="lazy"');
+    }
+});
+
+test('home page shows no dollar amounts', function () {
+    $html = $this->get('/')->assertOk()->getContent();
+
+    expect(preg_match('/\$\d/', $html))->toBe(0);
+});
+
+test('a non-JS invalid contact submission redirects back and renders the email field error', function () {
+    $this->from(route('public.contact'))
+        ->followingRedirects()
+        ->post(route('public.contact.store'), [
+            'name' => 'Asha Gurung',
+            'email' => 'not-an-email',
+            'category' => 'general',
+            'subject' => 'Question about plans',
+            'message' => 'Hello, I would like to know more about the plans.',
+        ])
+        ->assertOk()
+        ->assertSee('class="field-error"', false)
+        ->assertSee('id="contact-email-error"', false);
+});
+
+test('the sitemap is XML and lists every public page including the legal pages', function () {
+    $response = $this->get('/sitemap.xml')->assertOk();
+
+    expect($response->headers->get('Content-Type'))->toContain('application/xml')
+        ->and($response->getContent())->toContain('<urlset')
+        ->and(substr_count($response->getContent(), '<loc>'))->toBe(count(publicSiteUrls()));
+
+    $response
+        ->assertSee(route('home'), false)
+        ->assertSee(route('public.pricing'), false)
+        ->assertSee(route('public.announcements'), false)
+        ->assertSee(route('public.legal', 'terms'), false)
+        ->assertSee(route('public.legal', 'acceptable-use'), false)
+        ->assertDontSee('/legal/invalid');
+});
+
+test('the pricing page sets its own description, Open Graph tags and a canonical URL without the query string', function () {
+    $html = $this->get('/pricing?utm_source=test')->assertOk()->getContent();
+
+    expect($html)->toContain('<meta name="description" content="Compare NRN Connect subscription plans')
+        ->and($html)->toContain('<meta property="og:title" content=')
+        ->and($html)->toContain('<meta property="og:type" content="website">')
+        ->and($html)->toContain('<meta property="og:url" content="'.route('public.pricing').'">')
+        ->and($html)->toContain('<link rel="canonical" href="'.route('public.pricing').'">')
+        ->and($html)->not->toContain('utm_source');
+});
+
+test('the home page sets its canonical URL and a default description that differs from the pricing page', function () {
+    $html = $this->get('/')->assertOk()->getContent();
+
+    expect($html)->toContain('<meta name="description" content="')
+        ->and($html)->toContain('<meta property="og:description" content="')
+        ->and($html)->toContain('<link rel="canonical" href="'.route('home').'">')
+        ->and($html)->not->toContain('Compare NRN Connect subscription plans');
+});
+
+test('a changed plan name is served on the next pricing request, and a deleted plan disappears', function () {
+    $this->get('/pricing')->assertSee('Starter Plan');
+    expect(Cache::has(SubscriptionPlan::PUBLIC_CACHE_KEY))->toBeTrue();
+
+    SubscriptionPlan::whereSlug('starter')->firstOrFail()->update(['name' => 'Starter Renamed']);
+
+    $this->get('/pricing')->assertSee('Starter Renamed')->assertDontSee('Starter Plan');
+
+    SubscriptionPlan::whereSlug('growth')->firstOrFail()->delete();
+
+    $this->get('/pricing')->assertDontSee('Growth Plan');
+    $this->get('/')->assertDontSee('Growth Plan');
+});
+
+test('a changed FAQ is served on the next request, and a deleted FAQ disappears', function () {
+    $this->get('/faqs')->assertSee('When is rent due?');
+    expect(Cache::has(Faq::PUBLIC_CACHE_KEY))->toBeTrue();
+
+    Faq::whereQuestion('When is rent due?')->firstOrFail()->update(['question' => 'When is rent collected?']);
+
+    $this->get('/faqs')->assertSee('When is rent collected?')->assertDontSee('When is rent due?');
+
+    Faq::whereQuestion('When is rent collected?')->firstOrFail()->delete();
+
+    $this->get('/faqs')->assertDontSee('When is rent collected?');
+    $this->get('/')->assertDontSee('When is rent collected?');
+});
+
+test('a changed or deleted announcement is served on the next request', function () {
+    $this->get('/announcements')->assertSee('Scheduled maintenance window');
+    expect(Cache::has(Announcement::PUBLIC_CACHE_KEY))->toBeTrue();
+
+    Announcement::whereTitle('Scheduled maintenance window')->firstOrFail()->update(['title' => 'Maintenance moved to Sunday']);
+
+    $this->get('/announcements')->assertSee('Maintenance moved to Sunday')->assertDontSee('Scheduled maintenance window');
+
+    Announcement::whereTitle('Maintenance moved to Sunday')->firstOrFail()->delete();
+
+    $this->get('/announcements')->assertDontSee('Maintenance moved to Sunday');
+    $this->get('/')->assertDontSee('Maintenance moved to Sunday');
+});
+
+test('an announcement that expires after it was cached drops off the page without any invalidation', function () {
+    Announcement::create([
+        'title' => 'Short service notice',
+        'body' => 'Briefly unavailable.',
+        'type' => 'service_status',
+        'audience' => 'public',
+        'is_active' => true,
+        'published_at' => now()->subMinute(),
+        'expires_at' => now()->addMinutes(3),
+    ]);
+
+    $this->get('/announcements')->assertSee('Short service notice');
+
+    $this->travel(5)->minutes();
+
+    $this->get('/announcements')->assertOk()->assertDontSee('Short service notice');
+});
+
+test('an announcement scheduled after it was cached appears once its start time passes', function () {
+    Announcement::create([
+        'title' => 'Future service notice',
+        'body' => 'Starts soon.',
+        'type' => 'feature',
+        'audience' => 'public',
+        'is_active' => true,
+        'published_at' => now()->addMinutes(3),
+        'expires_at' => null,
+    ]);
+
+    $this->get('/announcements')->assertDontSee('Future service notice');
+
+    $this->travel(5)->minutes();
+
+    $this->get('/announcements')->assertSee('Future service notice');
+});
+
+test('the announcements page shows ten notices per page', function () {
+    for ($index = 1; $index <= 10; $index++) {
+        Announcement::create([
+            'title' => "Notice number {$index}",
+            'body' => 'Paged notice.',
+            'type' => 'general',
+            'audience' => 'public',
+            'is_active' => true,
+            'published_at' => now()->subHours($index),
+            'expires_at' => null,
+        ]);
+    }
+
+    $this->get('/announcements')
+        ->assertOk()
+        ->assertSee('Notice number 1');
+
+    expect(substr_count($this->get('/announcements')->getContent(), '<article>'))->toBe(10);
+
+    $this->get('/announcements?page=2')
+        ->assertOk()
+        ->assertSee('Scheduled maintenance window')
+        ->assertDontSee('Notice number 1');
+});

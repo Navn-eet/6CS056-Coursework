@@ -1,3 +1,9 @@
 @foreach ($faqs as $faq)
-<details class="nrn-faq"><summary class="nrn-faq-q"><span>{{ $faq->question }}</span><span class="nrn-faq-plus" aria-hidden="true">+</span></summary><div class="nrn-faq-a"><p>{{ $faq->answer }}</p></div></details>
+    <details class="faq-item" data-open="{{ $loop->first ? 'true' : 'false' }}"@if ($loop->first) open @endif>
+        <summary class="faq-q">
+            <span class="faq-q-left"><span class="faq-num">{{ str_pad($loop->iteration, 2, '0', STR_PAD_LEFT) }}</span><span>{{ $faq->question }}</span></span>
+            <span class="faq-plus" aria-hidden="true">+</span>
+        </summary>
+        <div class="faq-a">{{ $faq->answer }}</div>
+    </details>
 @endforeach

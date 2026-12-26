@@ -31,7 +31,7 @@ document.addEventListener('click', (event) => {
     const sidebarControl = target.closest('[data-sidebar-mode]');
 
     if (sidebarControl) {
-        device.sidebar.setMode(sidebarControl.dataset.sidebarMode);
+        device.sidebar.setMode(sidebarControl.dataset.sidebarMode, sidebarControl);
 
         return;
     }

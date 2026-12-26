@@ -162,6 +162,8 @@ html.dark {
     font-style: normal;
     font-size: 24px;
     line-height: 1;
+    width: 1em;
+    overflow: hidden;
     letter-spacing: normal;
     text-transform: none;
     display: inline-block;
@@ -472,5 +474,19 @@ html.dark {
   .nrn-lift:hover,
   .nrn-feature-item:hover {
     transform: none;
+  }
+}
+
+html.nrn-theme-switching *,
+html.nrn-theme-switching *::before,
+html.nrn-theme-switching *::after {
+  transition: background-color 150ms cubic-bezier(0.2, 0, 0, 1), color 150ms cubic-bezier(0.2, 0, 0, 1), border-color 150ms cubic-bezier(0.2, 0, 0, 1) !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html.nrn-theme-switching *,
+  html.nrn-theme-switching *::before,
+  html.nrn-theme-switching *::after {
+    transition: none !important;
   }
 }

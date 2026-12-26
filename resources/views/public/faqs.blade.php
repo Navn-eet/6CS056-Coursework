@@ -15,7 +15,7 @@
 
             <p data-faq-status aria-live="polite" class="mt-4 text-sm text-muted">Showing {{ count($faqs) }} {{ \Illuminate\Support\Str::plural('question', count($faqs)) }}.</p>
 
-            <div class="mt-6" data-faq-results>
+            <div class="faq-list mt-6" data-faq-results>
                 @if (count($faqs) === 0)
                     <div class="rounded-xl border border-line bg-soft p-6 text-sm text-muted">
                         <p>No questions are published yet. <a href="{{ route('public.contact') }}" class="font-medium text-ink underline underline-offset-4">Contact us</a> and we will help.</p>
