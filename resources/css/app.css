@@ -1,0 +1,272 @@
+@import "tailwindcss";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+@source "../views/**/*.blade.php";
+@source "../js/**/*.js";
+
+@theme {
+  --font-display: "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
+  --font-script: "Kaushan Script", cursive;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+
+  --color-canvas: var(--nrn-canvas);
+  --color-surface: var(--nrn-surface);
+  --color-soft: var(--nrn-soft);
+  --color-line: var(--nrn-line);
+  --color-ink: var(--nrn-ink);
+  --color-muted: var(--nrn-muted);
+  --color-primary: var(--nrn-primary);
+  --color-on-primary: var(--nrn-on-primary);
+  --color-accent: var(--nrn-accent);
+  --color-coral: var(--nrn-coral);
+
+  --color-success: var(--nrn-success);
+  --color-success-soft: var(--nrn-success-soft);
+  --color-success-strong: var(--nrn-success-strong);
+  --color-warning: var(--nrn-warning);
+  --color-warning-soft: var(--nrn-warning-soft);
+  --color-warning-strong: var(--nrn-warning-strong);
+  --color-danger: var(--nrn-danger);
+  --color-danger-soft: var(--nrn-danger-soft);
+  --color-danger-strong: var(--nrn-danger-strong);
+  --color-info: var(--nrn-info);
+  --color-info-soft: var(--nrn-info-soft);
+  --color-info-strong: var(--nrn-info-strong);
+}
+
+/* Chart series colours, always emitted so scripts can read them. */
+@theme static {
+  --color-chart-coral: #F97316;
+  --color-chart-yellow: #FACC15;
+  --color-chart-emerald: #10B981;
+  --color-chart-blue: #60A5FA;
+  --color-chart-violet: #6D4AFF;
+}
+
+/* Light polarity (default) */
+:root {
+  --nrn-canvas: #F3F4F7;
+  --nrn-surface: #FFFFFF;
+  --nrn-soft: #ECEEF2;
+  --nrn-line: #E5E7EB;
+  --nrn-ink: #111318;
+  --nrn-muted: #666C7A;
+  --nrn-primary: #111318;
+  --nrn-on-primary: #FFFFFF;
+  --nrn-accent: #5B3DF5;
+  --nrn-coral: #FF5512;
+
+  --nrn-success: #0F8A5F;
+  --nrn-success-soft: #DCFCE7;
+  --nrn-success-strong: #065F46;
+  --nrn-warning: #B45309;
+  --nrn-warning-soft: #FEF3C7;
+  --nrn-warning-strong: #78350F;
+  --nrn-danger: #DC2626;
+  --nrn-danger-soft: #FEE2E2;
+  --nrn-danger-strong: #991B1B;
+  --nrn-info: #2563EB;
+  --nrn-info-soft: #DBEAFE;
+  --nrn-info-strong: #1E3A8A;
+
+  color-scheme: light;
+}
+
+/* Dark polarity: html.dark */
+html.dark {
+  --nrn-canvas: #111214;
+  --nrn-surface: #181A1E;
+  --nrn-soft: #24272D;
+  --nrn-line: #2C2F36;
+  --nrn-ink: #F3F4F6;
+  --nrn-muted: #9CA3AF;
+  --nrn-primary: #FFFFFF;
+  --nrn-on-primary: #111214;
+  --nrn-accent: #8B74FF;
+  --nrn-coral: #FF5512;
+
+  --nrn-success: #34D399;
+  --nrn-success-soft: #064E3B;
+  --nrn-success-strong: #A7F3D0;
+  --nrn-warning: #FBBF24;
+  --nrn-warning-soft: #451A03;
+  --nrn-warning-strong: #FDE68A;
+  --nrn-danger: #F87171;
+  --nrn-danger-soft: #7F1D1D;
+  --nrn-danger-strong: #FEE2E2;
+  --nrn-info: #60A5FA;
+  --nrn-info-soft: #1E3A8A;
+  --nrn-info-strong: #DBEAFE;
+
+  color-scheme: dark;
+}
+
+@layer base {
+  html {
+    background-color: var(--color-canvas);
+    color: var(--color-ink);
+  }
+
+  body {
+    background-color: var(--color-canvas);
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4 {
+    font-family: var(--font-display);
+    letter-spacing: -0.02em;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-accent);
+    outline-offset: 2px;
+  }
+
+  dialog {
+    margin: auto;
+    width: min(32rem, calc(100vw - 2rem));
+    max-height: calc(100vh - 2rem);
+    overflow: auto;
+    padding: 0;
+    border: 1px solid var(--color-line);
+    border-radius: 1.5rem;
+    background-color: var(--color-surface);
+    color: var(--color-ink);
+    box-shadow: 0 24px 48px rgb(17 19 24 / 0.18);
+  }
+
+  dialog[open] {
+    animation: nrn-dialog-in 240ms cubic-bezier(0.2, 0, 0, 1);
+  }
+
+  dialog::backdrop {
+    background-color: rgb(17 19 24 / 0.5);
+  }
+
+  html.dark dialog::backdrop {
+    background-color: rgb(0 0 0 / 0.6);
+  }
+}
+
+@layer components {
+  .material-symbols-outlined {
+    font-family: "Material Symbols Outlined";
+    font-weight: normal;
+    font-style: normal;
+    font-size: 24px;
+    line-height: 1;
+    letter-spacing: normal;
+    text-transform: none;
+    display: inline-block;
+    white-space: nowrap;
+    word-wrap: normal;
+    direction: ltr;
+    -webkit-font-smoothing: antialiased;
+    font-feature-settings: "liga";
+    font-variation-settings: "FILL" 0, "wght" 400, "GRAD" 0, "opsz" 24;
+  }
+
+  /* Sidebar: mobile is an off-canvas drawer, shown only for data-sidebar="expanded". */
+  #app-sidebar {
+    position: fixed;
+    inset-block: 0;
+    inset-inline-start: 0;
+    z-index: 50;
+    width: 256px;
+    transform: translateX(-100%);
+    transition: transform 220ms cubic-bezier(0.2, 0, 0, 1);
+  }
+
+  html[data-sidebar="expanded"] #app-sidebar {
+    transform: translateX(0);
+  }
+
+  /* Desktop: persistent sidebar in three states. Default with nothing stored is expanded. */
+  @media (min-width: 1024px) {
+    #app-sidebar {
+      position: sticky;
+      top: 0;
+      height: 100vh;
+      flex-shrink: 0;
+      width: 256px;
+      transform: none;
+      transition: width 220ms cubic-bezier(0.2, 0, 0, 1);
+    }
+
+    html[data-sidebar="rail"] #app-sidebar {
+      width: 72px;
+    }
+
+    html[data-sidebar="closed"] #app-sidebar {
+      width: 0;
+      border-inline-end-width: 0;
+    }
+  }
+}
+
+@keyframes nrn-dialog-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.98);
+  }
+
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* Unlayered on purpose: these must win over the layout's display and padding utilities. */
+#app-sidebar {
+  overflow-x: hidden;
+  overflow-y: auto;
+}
+
+[data-sidebar-rail-only] {
+  display: none;
+}
+
+@media (min-width: 1024px) {
+  html[data-sidebar="rail"] #app-sidebar {
+    padding-inline: 0.75rem;
+  }
+
+  html[data-sidebar="closed"] #app-sidebar {
+    padding-inline: 0;
+    visibility: hidden;
+  }
+
+  html[data-sidebar="rail"] #app-sidebar :is([data-sidebar-label], [data-logo-text]) {
+    display: none;
+  }
+
+  html[data-sidebar="rail"] #app-sidebar [data-nav-item] {
+    justify-content: center;
+    width: 2.5rem;
+    height: 2.5rem;
+    margin-inline: auto;
+    padding: 0;
+  }
+
+  html[data-sidebar="rail"] [data-sidebar-rail-only] {
+    display: flex;
+  }
+}
