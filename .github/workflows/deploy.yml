@@ -1,7 +1,7 @@
 name: Deploy to Student Server
 
 # This repository is public and the deploy job runs on our own server,
-# so it must only ever run for code already on main or a manual run.
+# so it must only ever run for code already on main.
 on:
   push:
     branches: [main]
@@ -16,56 +16,53 @@ concurrency:
 
 jobs:
   build-assets:
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
 
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: '24'
           cache: 'npm'
 
+      - name: Install Node dependencies
+        run: npm ci
+
       - name: Build assets
-        run: npm ci && npm run build
+        run: npm run build
+        env:
+          ASSET_URL: https://advfullstack-student.heraldcollege.edu.np/~np03cs4a220008
 
       - name: Verify build output
         run: |
           test -f public/build/manifest.json
           test ! -e public/hot
+          grep -qF '/~np03cs4a220008/build/' public/build/assets/*.css
 
-      - uses: actions/upload-artifact@v4
+          if grep -qE "url\([\"']?/build/" public/build/assets/*.css; then
+            echo "::error::Built CSS still points at /build/ without the application path."
+            exit 1
+          fi
+
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: public-build
           path: public/build
           retention-days: 1
 
   deploy:
+    if: github.ref == 'refs/heads/main'
     needs: build-assets
     runs-on: [self-hosted, herald]
 
     steps:
       - name: Download built assets
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
         with:
           name: public-build
           path: ${{ runner.temp }}/public-build
-
-      - name: Sync application code
-        run: |
-          APP_DIR="$HOME/apps/coursework"
-          REPO_URL="https://github.com/Navn-eet/6CS056-Coursework.git"
-
-          if [ ! -d "$APP_DIR/.git" ]; then
-            mkdir -p "$APP_DIR"
-            git -C "$APP_DIR" init -b main
-            git -C "$APP_DIR" remote add origin "$REPO_URL"
-          fi
-
-          # Untracked files such as .env and storage/ are left in place.
-          git -C "$APP_DIR" fetch origin main --depth=1
-          git -C "$APP_DIR" checkout -B main origin/main
-          git -C "$APP_DIR" reset --hard origin/main
 
       - name: Check environment file
         run: |
@@ -76,26 +73,82 @@ jobs:
             exit 1
           fi
 
-      - name: Publish built assets
+          if ! grep -qE '^APP_DEBUG=false$' "$APP_DIR/.env"; then
+            echo "::error::Set APP_DEBUG=false in ~/apps/coursework/.env, then run this workflow again."
+            exit 1
+          fi
+
+      - name: Deploy release
         env:
           BUILD_DIR: ${{ runner.temp }}/public-build
+          DEPLOY_SHA: ${{ github.sha }}
         run: |
+          set -Eeuo pipefail
+
           APP_DIR="$HOME/apps/coursework"
+          REPO_URL="https://github.com/Navn-eet/6CS056-Coursework.git"
+          PREV_SHA=""
 
+          cd "$APP_DIR"
           test -f "$BUILD_DIR/manifest.json"
-          rm -rf "$APP_DIR/public/build"
-          mkdir -p "$APP_DIR/public/build"
-          cp -R "$BUILD_DIR/." "$APP_DIR/public/build/"
-          rm -f "$APP_DIR/public/hot"
 
-      - name: Install dependencies and run deploy tasks
-        run: |
-          cd "$HOME/apps/coursework"
+          rm -rf public/build.next
+          if [ -d public/build ]; then
+            rm -rf public/build.prev
+          fi
 
-          composer install --no-dev --optimize-autoloader --no-interaction --prefer-dist --no-progress
+          restore_previous_release() {
+            trap - ERR
+            set +e
+            echo "::error::Deployment failed. Restoring the previous release."
+
+            if [ -n "$PREV_SHA" ]; then
+              git -C "$APP_DIR" checkout -f -B main "$PREV_SHA"
+            fi
+
+            if [ -d public/build.prev ]; then
+              rm -rf public/build
+              mv public/build.prev public/build
+            fi
+
+            php artisan optimize:clear || true
+            php artisan up || true
+            exit 1
+          }
+          trap restore_previous_release ERR
+
+          if [ -d .git ]; then
+            PREV_SHA="$(git -C "$APP_DIR" rev-parse --verify --quiet HEAD || true)"
+            php artisan down --retry=15 || true
+          else
+            git -C "$APP_DIR" init -b main
+            git -C "$APP_DIR" remote add origin "$REPO_URL"
+          fi
+
+          # Forced checkout adopts files already in the folder.
+          # .env and storage/ are ignored by git and stay as they are.
+          git -C "$APP_DIR" fetch --depth=1 origin "$DEPLOY_SHA"
+          git -C "$APP_DIR" checkout -f -B main "$DEPLOY_SHA"
+          php artisan optimize:clear || true
+
           mkdir -p storage/framework/{cache,sessions,views} storage/logs bootstrap/cache
           chmod -R ug+rwX storage bootstrap/cache
+
+          mkdir -p public/build.next
+          cp -R "$BUILD_DIR/." public/build.next/
+
+          composer install --no-dev --optimize-autoloader --no-interaction --prefer-dist --no-progress
+
+          if [ -d public/build ]; then
+            mv public/build public/build.prev
+          fi
+          mv public/build.next public/build
+          rm -f public/hot
+
           php artisan storage:link || true
           php artisan migrate --force
           php artisan db:seed --class=PublicSiteSeeder --force
           php artisan optimize
+
+          rm -rf public/build.prev
+          php artisan up || true
