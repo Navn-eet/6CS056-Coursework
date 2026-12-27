@@ -16,7 +16,7 @@ export async function createScene(canvas, env) {
   ]);
 
   const reducedMotion = env.reducedMotion;
-  const size = { w: env.width, h: env.height };
+  const size = { w: env.width, h: env.height, head: env.head };
   const frames = env.frames;
 
   const renderer = new THREE.WebGLRenderer({
@@ -55,7 +55,8 @@ export async function createScene(canvas, env) {
   scene.add(keyLight);
 
   const cameraRig = new THREE.Group();
-  cameraRig.position.set(0, 0, 10);
+  const startCamY = reducedMotion ? 0 : -4;
+  cameraRig.position.set(0, startCamY, 10);
   scene.add(cameraRig);
 
   const camera = new THREE.PerspectiveCamera(35, 1, 0.1, 500);
@@ -67,17 +68,37 @@ export async function createScene(canvas, env) {
   const restSize = restBox.getSize(new THREE.Vector3());
   const FIT_MARGIN = 1.08;
 
-  // The canvas is CANVAS_SCALE times the fitted box so swinging parts are not clipped. The fitted box
-  // keeps its old framing: the view is widened to the full frame, and the canvas shows the lower part of it.
+  // The canvas is CANVAS_SCALE times the fitted box, plus size.head above it, so swinging and dropping parts are
+  // not clipped. The fitted box keeps its old framing: the view is widened to a full frame around the box centre,
+  // and the canvas shows the part of that frame it covers.
   const CANVAS_SCALE = 1.5;
   const BASE_FOV = 35;
+  // Side walls for the charms (set up with the physics world), placed on the left and right edges of the view.
+  const WALL_HALF = 1;
+  let walls = null;
+  let viewTanX = 0;
+
+  function placeWalls() {
+    if (!walls || !viewTanX) return;
+    const angle = Math.atan(viewTanX);
+    const camZ = camera.position.z + cameraRig.position.z;
+    walls.forEach((wall, i) => {
+      const side = i ? 1 : -1;
+      wall.setTranslation({
+        x: restCenter.x + side * (camZ * viewTanX + WALL_HALF * Math.cos(angle)),
+        y: restCenter.y,
+        z: WALL_HALF * Math.sin(angle)
+      });
+      wall.setRotation({ x: 0, y: Math.sin((-side * angle) / 2), z: 0, w: Math.cos((-side * angle) / 2) });
+    });
+  }
 
   function resizeRenderer() {
     const w = size.w;
     const h = size.h;
     if (!w || !h) return;
     renderer.setSize(w, h, false);
-    const boxH = h / CANVAS_SCALE;
+    const boxH = (h - size.head) / CANVAS_SCALE;
     const aspect = w / boxH;
     camera.fov = BASE_FOV;
     camera.aspect = aspect;
@@ -87,12 +108,16 @@ export async function createScene(canvas, env) {
     const distW = (restSize.x / 2) * FIT_MARGIN / (tanHalfFov * aspect);
     const dist = Math.max(distH, distW);
     camera.position.set(restCenter.x, restCenter.y, restCenter.z + dist - cameraRig.position.z);
-    // Full frame is 2h - boxH tall and centred on the optical axis. Scaling tan(fov/2) by frameH / boxH keeps
-    // pixels per world unit equal to the old box, and the view offset puts the axis at the old box centre.
-    const frameH = 2 * h - boxH;
+    // The full frame is centred on the optical axis and reaches the further canvas edge. Scaling tan(fov/2) by
+    // frameH / boxH keeps pixels per world unit equal to the old box, and the view offset puts the axis at the old
+    // box centre.
+    const axisY = size.head + boxH / 2;
+    const frameH = 2 * Math.max(axisY, h - axisY);
     camera.fov = (2 * Math.atan(tanHalfFov * (frameH / boxH)) * 180) / Math.PI;
     camera.aspect = w / frameH;
-    camera.setViewOffset(w, frameH, 0, h - boxH, w, h);
+    camera.setViewOffset(w, frameH, 0, frameH / 2 - axisY, w, h);
+    viewTanX = (tanHalfFov * w) / boxH;
+    placeWalls();
   }
   resizeRenderer();
 
@@ -104,6 +129,11 @@ export async function createScene(canvas, env) {
   const G_NONE = 0;
   const G_TAGS = 1 << 1;
   const G_CHAIN = 1 << 2;
+
+  walls = [0, 1].map(() => world.createCollider(
+    RAPIER.ColliderDesc.cuboid(WALL_HALF, 20, 20).setCollisionGroups(grp(G_TAGS, G_TAGS))
+  ));
+  placeWalls();
 
   const steelMat = new THREE.MeshStandardMaterial({
     color: 0xa9afba,
@@ -658,12 +688,10 @@ export async function createScene(canvas, env) {
   if (reducedMotion) {
     for (let i = 0; i < 240; i++) world.step();
   } else {
-    // Entrance, run once the scene is built: a short lift, then the charms drop and fan out. The camera
-    // stays on the model, and the drop starts half a second in: at spawn the charms sit on the ring and
-    // reach past the top of the frame.
-    for (let i = 0; i < 30; i++) world.step();
+    // Camera drop, run once the scene is built.
     const proxy = { p: 0 };
     const tl = gsap.timeline({ defaults: { duration: 1.5, delay: 0.5, ease: 'elastic.out(1, 1)' } });
+    tl.to(cameraRig.position, { y: 0 }, 0);
     tl.to(proxy, {
       p: 1,
       onUpdate: () => {
@@ -811,6 +839,7 @@ export async function createScene(canvas, env) {
       } else if (msg.type === 'resize') {
         size.w = msg.width;
         size.h = msg.height;
+        size.head = msg.head;
         resizeRenderer();
         if (renderStill) renderStill();
       } else if (msg.type === 'visibility') {

@@ -318,13 +318,20 @@ html.dark .try-chip:hover {
 html.dark .hero {
       background: linear-gradient(180deg, #10141f 0%, #151b28 62%, #0b0d12 100%);
 }
-/* Canvas is 1.5x the fitted box (CANVAS_SCALE in hero-worker.js) so a swinging fob is never cut off. */
+/* Canvas is 1.5x the fitted box (CANVAS_SCALE in hero-worker.js) so a swinging fob is never cut off, plus the
+   headroom above that box up to the top of the page, so the entrance drop is not cut at a canvas edge. */
+@property --hero-canvas-head {
+      syntax: '<length>';
+      inherits: false;
+      initial-value: 0px;
+}
 #hero-canvas {
+      --hero-canvas-head: var(--hero-canvas-top);
       position: absolute;
-      top: var(--hero-canvas-top);
+      top: 0;
       left: 0;
       width: 100%;
-      height: calc(var(--hero-canvas-h) * 1.5);
+      height: calc(var(--hero-canvas-head) + var(--hero-canvas-h) * 1.5);
       pointer-events: none;
       z-index: 1;
 }
@@ -2511,7 +2518,7 @@ html.dark .footer-bottom {
         height: auto;
   }
   #hero-canvas {
-        top: 76px;
+        --hero-canvas-head: 76px;
   }
   .hero-content {
         flex-direction: column;
@@ -2830,6 +2837,14 @@ html.dark .footer-bottom {
 @media (max-width: 767px) {
   .nav-menu {
     max-width: calc(100vw - 24px);
+  }
+}
+
+/* Phones under 390px, or a little wider with a scrollbar: the right pill gives up room so the left one keeps the menu button whole */
+@media (max-width: 389px) {
+  .header-pill--right {
+    padding-left: 8px;
+    gap: 6px;
   }
 }
 

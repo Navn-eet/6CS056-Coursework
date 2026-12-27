@@ -399,9 +399,12 @@ async function startKeychain() {
   if (!heroCanvas) return;
   // The live canvas: a transferred canvas cannot be drawn on again, so a fallback replaces it.
   let canvas = heroCanvas;
+  // Canvas height above the fitted box (see #hero-canvas in landing.css).
+  const headroom = () => parseFloat(getComputedStyle(canvas).getPropertyValue('--hero-canvas-head')) || 0;
   const initState = () => ({
     width: canvas.clientWidth,
     height: canvas.clientHeight,
+    head: headroom(),
     dpr: window.devicePixelRatio || 1,
     isDark: document.documentElement.classList.contains('dark'),
     reducedMotion: window.matchMedia('(prefers-reduced-motion: reduce)').matches
@@ -427,7 +430,7 @@ async function startKeychain() {
   themeObserver.observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
   observers.push(themeObserver);
 
-  const sendSize = () => handle({ type: 'resize', width: canvas.clientWidth, height: canvas.clientHeight });
+  const sendSize = () => handle({ type: 'resize', width: canvas.clientWidth, height: canvas.clientHeight, head: headroom() });
   let sizeObserver = null;
   if (typeof ResizeObserver !== 'undefined') {
     sizeObserver = new ResizeObserver(sendSize);

@@ -944,12 +944,50 @@ test('the hero scene stops collecting updates when the main thread scene fails t
         ->and(substr_count($js, 'observers.push('))->toBe(3);
 });
 
-test('the hero scene is the same under automation and starts with the camera on the model', function () {
+test('the hero scene is the same under automation and drops the camera in unless motion is reduced', function () {
     $scripts = file_get_contents(resource_path('js/landing.js')).file_get_contents(resource_path('js/hero-worker.js'));
 
-    expect($scripts)->not->toContain('webdriver', 'isAutomated', 'automated:', 'startCamY')
-        ->and($scripts)->toContain('cameraRig.position.set(0, 0, 10)')
-        ->and($scripts)->toMatch('/for \(let i = 0; i < 30; i\+\+\) world\.step\(\);/');
+    expect($scripts)->not->toContain('webdriver')
+        ->and($scripts)->not->toContain('isAutomated')
+        ->and($scripts)->not->toContain('automated:')
+        ->and($scripts)->toContain('const startCamY = reducedMotion ? 0 : -4;')
+        ->and($scripts)->toContain('cameraRig.position.set(0, startCamY, 10);')
+        ->and($scripts)->toContain('tl.to(cameraRig.position, { y: 0 }, 0);')
+        ->and($scripts)->not->toContain('for (let i = 0; i < 30; i++) world.step();');
+});
+
+test('the hero canvas reaches the page top so the entrance is not cut at a box edge', function () {
+    $css = file_get_contents(resource_path('css/landing.css'));
+    $js = file_get_contents(resource_path('js/landing.js'));
+
+    preg_match('/^#hero-canvas\s*\{[^}]*\}/m', $css, $canvas);
+
+    expect($canvas[0] ?? '')->toContain('top: 0;', '--hero-canvas-head: var(--hero-canvas-top);', 'height: calc(var(--hero-canvas-head) + var(--hero-canvas-h) * 1.5);')
+        ->and($css)->toContain('@property --hero-canvas-head')
+        ->and($css)->toMatch('/#hero-canvas\s*\{\s*--hero-canvas-head: 76px;\s*\}/')
+        ->and($js)->toContain("getPropertyValue('--hero-canvas-head')");
+});
+
+test('the hero charms are walled inside the canvas sides', function () {
+    $js = file_get_contents(resource_path('js/hero-worker.js'));
+
+    expect($js)->toContain('function placeWalls()')
+        ->and($js)->toMatch('/ColliderDesc\.cuboid\(WALL_HALF, 20, 20\)\.setCollisionGroups\(grp\(G_TAGS, G_TAGS\)\)/');
+});
+
+test('subpage sections paint at once without an entrance fade', function () {
+    $css = file_get_contents(resource_path('css/app.css'));
+
+    preg_match_all('/\.public-page > section\s*\{[^}]*\}/', $css, $rules);
+
+    expect($rules[0])->not->toBeEmpty()
+        ->and(implode("\n", $rules[0]))->not->toContain('animation');
+});
+
+test('the right header pill is tightened for phones narrower than 390px so the menu button stays inside', function () {
+    $css = file_get_contents(resource_path('css/landing.css'));
+
+    expect($css)->toMatch('/@media \(max-width: 389px\) \{\s*\.header-pill--right\s*\{\s*padding-left: 8px;\s*gap: 6px;\s*\}\s*\}/');
 });
 
 test('the landing script has no feature auto-advance timer and the landing stylesheet sets the hero height and keyframes', function () {
