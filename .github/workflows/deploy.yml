@@ -2,6 +2,9 @@ name: Deploy to Student Server
 
 # This repository is public and the deploy job runs on our own server,
 # so it must only ever run for code already on main.
+#
+# Production migrations must stay backward-compatible: a failed deploy puts the
+# previous code back but does not reverse applied migrations.
 on:
   push:
     branches: [main]
@@ -18,6 +21,7 @@ jobs:
   build-assets:
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
+    timeout-minutes: 15
 
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
@@ -56,6 +60,7 @@ jobs:
     if: github.ref == 'refs/heads/main'
     needs: build-assets
     runs-on: [self-hosted, herald]
+    timeout-minutes: 15
 
     steps:
       - name: Download built assets
@@ -88,9 +93,17 @@ jobs:
           APP_DIR="$HOME/apps/coursework"
           REPO_URL="https://github.com/Navn-eet/6CS056-Coursework.git"
           PREV_SHA=""
+          VENDOR_SAVED=0
+          ROLLING_BACK=0
 
           cd "$APP_DIR"
           test -f "$BUILD_DIR/manifest.json"
+
+          # A first deploy only goes into a folder that holds nothing but .env.
+          if [ ! -d .git ] && [ -n "$(find "$APP_DIR" -mindepth 1 -maxdepth 1 ! -name '.env')" ]; then
+            echo "::error::Refusing first deploy into populated non-git directory."
+            exit 1
+          fi
 
           rm -rf public/build.next
           if [ -d public/build ]; then
@@ -98,24 +111,38 @@ jobs:
           fi
 
           restore_previous_release() {
+            [ "$ROLLING_BACK" = 0 ] || return 0
+            ROLLING_BACK=1
             trap - ERR
             set +e
             echo "::error::Deployment failed. Restoring the previous release."
+            restored=1
 
             if [ -n "$PREV_SHA" ]; then
-              git -C "$APP_DIR" checkout -f -B main "$PREV_SHA"
+              git -C "$APP_DIR" checkout -f -B main "$PREV_SHA" || restored=0
+            fi
+
+            if [ "$VENDOR_SAVED" = 1 ] && [ -d vendor.prev ]; then
+              { rm -rf vendor && mv vendor.prev vendor; } || restored=0
             fi
 
             if [ -d public/build.prev ]; then
-              rm -rf public/build
-              mv public/build.prev public/build
+              { rm -rf public/build && mv public/build.prev public/build; } || restored=0
             fi
 
-            php artisan optimize:clear || true
-            php artisan up || true
+            # Cached package lists from the failed release must not outlive it.
+            rm -f "$APP_DIR/bootstrap/cache/packages.php" "$APP_DIR/bootstrap/cache/services.php"
+            php artisan optimize:clear || restored=0
+            php artisan package:discover --ansi || restored=0
+
+            if [ "$restored" = 1 ]; then
+              php artisan up || echo "::error::The application is still in maintenance mode."
+            else
+              echo "::error::Restore incomplete. The application was not brought up; check the server."
+            fi
             exit 1
           }
-          trap restore_previous_release ERR
+          trap restore_previous_release ERR INT TERM HUP
 
           if [ -d .git ]; then
             PREV_SHA="$(git -C "$APP_DIR" rev-parse --verify --quiet HEAD || true)"
@@ -132,10 +159,17 @@ jobs:
           php artisan optimize:clear || true
 
           mkdir -p storage/framework/{cache,sessions,views} storage/logs bootstrap/cache
-          chmod -R ug+rwX storage bootstrap/cache
+          # Some runtime files belong to the web server user.
+          chmod -R ug+rwX storage bootstrap/cache || true
 
           mkdir -p public/build.next
           cp -R "$BUILD_DIR/." public/build.next/
+
+          if [ -d vendor ]; then
+            rm -rf vendor.prev
+            cp -a vendor vendor.prev
+            VENDOR_SAVED=1
+          fi
 
           composer install --no-dev --optimize-autoloader --no-interaction --prefer-dist --no-progress
 
@@ -150,5 +184,8 @@ jobs:
           php artisan db:seed --class=PublicSiteSeeder --force
           php artisan optimize
 
-          rm -rf public/build.prev
-          php artisan up || true
+          php artisan up
+          test ! -e storage/framework/down
+          php artisan about --only=environment >/dev/null
+
+          rm -rf public/build.prev vendor.prev
