@@ -1,19 +1,20 @@
 <?php
 
 use App\Support\SafeCache;
-use Illuminate\Support\Facades\Artisan;
+use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Blade;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
+
+uses(RefreshDatabase::class);
 
 test('home page returns 200 with the default test configuration', function () {
     $this->get('/')->assertOk();
 });
 
 test('home page persists a session in the database', function () {
-    expect(Artisan::call('migrate:fresh', ['--force' => true]))->toBe(0)
-        ->and(Schema::hasTable('sessions'))->toBeTrue();
+    expect(Schema::hasTable('sessions'))->toBeTrue();
 
     config([
         'session.driver' => 'database',

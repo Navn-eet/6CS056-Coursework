@@ -33,8 +33,10 @@ function encodeBody(body, headers) {
     return JSON.stringify(body);
 }
 
+// A truly empty body (e.g. 204) is null; anything else that is not JSON, including
+// whitespace only, is undefined so the caller can report a malformed response.
 function parseBody(text) {
-    if (!text.trim()) {
+    if (text === '') {
         return null;
     }
 
@@ -45,9 +47,27 @@ function parseBody(text) {
     }
 }
 
+function isAborted(error, signal) {
+    return Boolean(signal?.aborted) || error?.name === 'AbortError';
+}
+
 export async function request(url, options = {}) {
     const { method = 'GET', body, signal, headers: extraHeaders = {} } = options;
     const verb = String(method).toUpperCase();
+
+    let target;
+
+    try {
+        target = new URL(url, window.location.href);
+    } catch {
+        target = null;
+    }
+
+    // The CSRF token must never leave this application, so the origin is checked before any header is built.
+    if (!target || target.origin !== window.location.origin) {
+        return result({ errors: { network: ['Only requests to this application are allowed.'] } });
+    }
+
     const headers = {
         Accept: 'application/json',
         'X-Requested-With': 'XMLHttpRequest',
@@ -63,19 +83,6 @@ export async function request(url, options = {}) {
         return result({ status: 0, errors: { body: ['The request body could not be encoded.'] } });
     }
 
-    let target;
-
-    try {
-        target = new URL(url, window.location.href);
-    } catch {
-        target = null;
-    }
-
-    // The CSRF token must never leave this application.
-    if (!target || target.origin !== window.location.origin) {
-        return result({ errors: { network: ['Only requests to this application are allowed.'] } });
-    }
-
     let response;
 
     try {
@@ -88,7 +95,7 @@ export async function request(url, options = {}) {
             credentials: 'same-origin',
         });
     } catch (error) {
-        if (error && error.name === 'AbortError') {
+        if (isAborted(error, signal)) {
             return result({ aborted: true });
         }
 
@@ -101,7 +108,7 @@ export async function request(url, options = {}) {
     try {
         text = await response.text();
     } catch (error) {
-        if (error && error.name === 'AbortError') {
+        if (isAborted(error, signal)) {
             return result({ status, aborted: true });
         }
 

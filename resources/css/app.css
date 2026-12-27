@@ -1,4 +1,30 @@
+@import "@fontsource/inter/latin-400.css";
+@import "@fontsource/inter/latin-500.css";
+@import "@fontsource/inter/latin-600.css";
+@import "@fontsource/inter/latin-700.css";
+@import "@fontsource/jetbrains-mono/latin-400.css";
+@import "@fontsource/jetbrains-mono/latin-500.css";
+@import "@fontsource/jetbrains-mono/latin-600.css";
+@import "@fontsource/plus-jakarta-sans/latin-500.css";
+@import "@fontsource/plus-jakarta-sans/latin-600.css";
+@import "@fontsource/plus-jakarta-sans/latin-700.css";
+@import "@fontsource/plus-jakarta-sans/latin-800.css";
 @import "tailwindcss";
+
+/*
+ * Only the icons the app uses. When a new icon name is added, rebuild the subset and list the name here.
+ * icons: account_balance_wallet add apartment bar_chart build call calendar_today check_circle chevron_left
+ * chevron_right close dark_mode dashboard description dock_to_right domain donut_small error expand_more
+ * fact_check filter_list flag folder_open group home_work info key light_mode mail manage_accounts map
+ * north_east notifications partly_cloudy_day payments schedule search settings stairs unfold_more warning
+ */
+@font-face {
+    font-family: "Material Symbols Outlined";
+    font-style: normal;
+    font-weight: 400;
+    font-display: block;
+    src: url("../fonts/material-symbols-subset.woff2") format("woff2");
+}
 
 @custom-variant dark (&:where(.dark, .dark *));
 
@@ -162,6 +188,8 @@ html.dark {
     font-style: normal;
     font-size: 24px;
     line-height: 1;
+    width: 1em;
+    overflow: hidden;
     letter-spacing: normal;
     text-transform: none;
     display: inline-block;
@@ -269,4 +297,268 @@ html.dark {
   html[data-sidebar="rail"] [data-sidebar-rail-only] {
     display: flex;
   }
+}
+
+/* ---------- Public website ---------- */
+
+@theme {
+  --font-tight: "Inter Tight", ui-sans-serif, system-ui, sans-serif;
+}
+
+@layer components {
+  .nrn-hero {
+    background: linear-gradient(180deg, #dbe3ee 0%, #eef2f8 62%, #f4f7fb 100%);
+  }
+
+  html.dark .nrn-hero {
+    background: linear-gradient(180deg, #10141f 0%, #151b28 62%, #0b0d12 100%);
+  }
+
+  .nrn-float {
+    animation: nrn-float 7s ease-in-out infinite;
+  }
+
+  .nrn-rise {
+    animation: nrn-rise 900ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+
+  .nrn-ticker {
+    overflow: hidden;
+    mask-image: linear-gradient(90deg, transparent, #000 4%, #000 96%, transparent);
+  }
+
+  /* The track holds the same list twice, so -50% loops without a jump. */
+  .nrn-ticker-track {
+    display: flex;
+    width: max-content;
+    animation: nrn-ticker 32s linear infinite;
+  }
+
+  .nrn-lift {
+    transition: transform 300ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 300ms ease, background-color 250ms ease, color 250ms ease;
+  }
+
+  .nrn-lift:hover {
+    transform: translateY(-4px);
+    box-shadow: 0 18px 36px rgb(15 23 42 / 0.14);
+  }
+
+  .nrn-laptop {
+    background: #0d1017;
+    border: 1px solid rgb(255 255 255 / 0.14);
+    border-radius: 1.75rem 1.75rem 0.625rem 0.625rem;
+    padding: clamp(0.375rem, 1.2vw, 1.125rem);
+    box-shadow: 0 40px 80px rgb(15 23 42 / 0.28), 0 10px 24px rgb(15 23 42 / 0.16);
+  }
+
+  .nrn-laptop-base {
+    height: 1.125rem;
+    border-radius: 0 0 0.875rem 0.875rem;
+    background: linear-gradient(180deg, #cfd6e0, #9aa4b2);
+    box-shadow: 0 12px 28px rgb(15 23 42 / 0.18);
+  }
+
+  html.dark .nrn-laptop-base {
+    background: linear-gradient(180deg, #334155, #1e293b);
+  }
+
+  .nrn-tablet {
+    background: #0d1017;
+    border-radius: 1.5rem;
+    padding: 0.625rem;
+    box-shadow: 0 32px 64px rgb(15 23 42 / 0.24);
+  }
+
+  .nrn-feature-item {
+    position: relative;
+    border-top: 1px solid var(--nrn-line);
+    padding: 1.25rem 0 1.25rem 1.125rem;
+    transition: transform 300ms ease;
+  }
+
+  .nrn-feature-item::before {
+    content: "";
+    position: absolute;
+    left: 0;
+    top: 1.25rem;
+    width: 3px;
+    height: 0;
+    border-radius: 999px;
+    background: var(--nrn-coral);
+    transition: height 450ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  .nrn-feature-item:hover {
+    transform: translateX(4px);
+  }
+
+  .nrn-feature-item:hover::before {
+    height: calc(100% - 2.5rem);
+  }
+
+  .nrn-toggle-btn {
+    border-radius: 0.75rem;
+    padding: 0.625rem 1.25rem;
+    font-weight: 500;
+    color: var(--nrn-muted);
+    transition: background-color 200ms ease, color 200ms ease;
+  }
+
+  .nrn-toggle-btn[aria-pressed="true"] {
+    background: var(--nrn-primary);
+    color: var(--nrn-on-primary);
+  }
+
+  .nrn-plan[data-recommended="true"] {
+    outline: 2px solid var(--nrn-coral);
+    outline-offset: -2px;
+  }
+
+  /* Accordion built on native details, so it works without scripts. */
+  .nrn-faq {
+    border-bottom: 1px solid var(--nrn-line);
+    interpolate-size: allow-keywords;
+  }
+
+  .nrn-faq::details-content {
+    height: 0;
+    overflow: hidden;
+    transition: height 300ms ease, content-visibility 300ms allow-discrete;
+  }
+
+  .nrn-faq[open]::details-content {
+    height: auto;
+  }
+
+  .nrn-faq-q {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    padding: 1.25rem 0;
+    cursor: pointer;
+    list-style: none;
+    font-weight: 500;
+  }
+
+  .nrn-faq-q::-webkit-details-marker {
+    display: none;
+  }
+
+  .nrn-faq-plus {
+    display: inline-flex;
+    flex-shrink: 0;
+    align-items: center;
+    justify-content: center;
+    width: 2rem;
+    height: 2rem;
+    border-radius: 999px;
+    background: var(--nrn-soft);
+    font-size: 1.25rem;
+    transition: transform 250ms ease, background-color 250ms ease;
+  }
+
+  .nrn-faq[open] .nrn-faq-plus {
+    transform: rotate(45deg);
+    background: var(--nrn-coral);
+    color: #ffffff;
+  }
+
+  .nrn-faq-a {
+    padding-bottom: 1.25rem;
+    line-height: 1.55;
+    color: var(--nrn-muted);
+  }
+}
+
+@keyframes nrn-float {
+  50% {
+    transform: translateY(-10px);
+  }
+}
+
+@keyframes nrn-rise {
+  from {
+    opacity: 0;
+    transform: translateY(24px);
+  }
+}
+
+@keyframes nrn-ticker {
+  to {
+    transform: translateX(-50%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .nrn-float,
+  .nrn-rise,
+  .nrn-ticker-track {
+    animation: none !important;
+  }
+
+  .nrn-lift:hover,
+  .nrn-feature-item:hover {
+    transform: none;
+  }
+}
+
+html.nrn-theme-switching *,
+html.nrn-theme-switching *::before,
+html.nrn-theme-switching *::after {
+  transition: background-color 150ms cubic-bezier(0.2, 0, 0, 1), color 150ms cubic-bezier(0.2, 0, 0, 1), border-color 150ms cubic-bezier(0.2, 0, 0, 1) !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html.nrn-theme-switching *,
+  html.nrn-theme-switching *::before,
+  html.nrn-theme-switching *::after {
+    transition: none !important;
+  }
+}
+
+/* Public subpages (layout main.public-page): one outer width and x-padding as the footer, Inter Tight headings. */
+.public-page {
+  width: min(1280px, 100% - 2 * var(--g));
+  margin-inline: auto;
+  padding-inline: 0;
+  padding-bottom: 48px;
+}
+
+@media (min-width: 640px) {
+  .public-page {
+    padding-bottom: 64px;
+  }
+}
+
+/* Footer follows the single bottom padding of the subpage with no extra gap. */
+.public-page + .footer-wrap {
+  margin-top: 0;
+  padding-top: 0;
+}
+
+.public-page > section:last-child {
+  margin-bottom: 0;
+  padding-bottom: 0;
+}
+
+.public-page > section {
+  max-width: none;
+  padding-inline: 0;
+}
+
+.public-page h1,
+.public-page h2,
+.public-page h3 {
+  font-family: var(--font-tight);
+}
+
+.public-page .nrn-toggle-btn {
+  border-radius: 9999px;
+}
+
+/* Selects keep room for the inset chevron drawn by the form markup. */
+select.contact-select {
+  appearance: none;
+  padding-right: 2.5rem;
 }
