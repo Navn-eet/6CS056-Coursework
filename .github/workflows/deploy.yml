@@ -37,13 +37,13 @@ jobs:
       - name: Build assets
         run: npm run build
         env:
-          ASSET_URL: https://advfullstack-student.heraldcollege.edu.np/~np03cs4a220008
+          ASSET_URL: https://advfullstack-student.heraldcollege.edu.np/~np03cs4a220008/coursework
 
       - name: Verify build output
         run: |
           test -f public/build/manifest.json
           test ! -e public/hot
-          grep -qF '/~np03cs4a220008/build/' public/build/assets/*.css
+          grep -qF '/~np03cs4a220008/coursework/build/' public/build/assets/*.css
 
           if grep -qE "url\([\"']?/build/" public/build/assets/*.css; then
             echo "::error::Built CSS still points at /build/ without the application path."
@@ -187,5 +187,8 @@ jobs:
           php artisan up
           test ! -e storage/framework/down
           php artisan about --only=environment >/dev/null
+
+          # The release is healthy: a late failure must not restore over deleted backups.
+          trap - ERR INT TERM HUP
 
           rm -rf public/build.prev vendor.prev
